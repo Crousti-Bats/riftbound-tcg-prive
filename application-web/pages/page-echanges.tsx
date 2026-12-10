@@ -54,14 +54,17 @@ export function PageEchanges() {
     if (!window.confirm(questions[action])) return;
     setEnCours(e.id);
     setInfo(null);
+    let echec: string | null = null;
     try {
       await appelerApi("POST", `/echanges/${e.id}/${action}`, {});
       setInfo(action === "accepter" ? "Échange effectué ! Les cartes sont dans ta collection." : null);
     } catch (err) {
-      setErreur((err as Error).message);
+      echec = (err as Error).message;
     } finally {
       setEnCours(null);
       await recharger();
+      // Affichée APRÈS le rechargement de la liste, qui efface les erreurs précédentes.
+      if (echec) setErreur(echec);
     }
   }
 

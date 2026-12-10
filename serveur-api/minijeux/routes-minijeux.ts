@@ -18,7 +18,7 @@ import { compterTentative, REGLES } from "../securite/limitation-tentatives";
 import type { ContexteApi } from "../types-application";
 import { CHAMPIONS_LOL, type ChampionLol, championLol, splashArt } from "./champions-lol";
 import {
-  centreDuZoom,
+  type CentreZoom,
   championDeLaCarte,
   championsRiftbound,
   comparer,
@@ -27,11 +27,13 @@ import {
   gainMemory,
   jourDeParis,
   jourPrecedent,
+  lireCentreDuZoom,
   type Mode,
   MODES,
   PAIRES_MEMORY,
   PLAFOND_MEMORY_JOUR,
   texteMasque,
+  tirerCentreDuZoom,
   zoomIllustration,
 } from "./regles-minijeux";
 
@@ -59,6 +61,8 @@ interface Defi {
   champion: ChampionLol;
   /** Carte Riftbound montrée en indice (mode « capacite »). */
   carte: CarteCatalogue | null;
+  /** Point de zoom du mode « illustration », figé en base avec le défi. */
+  centre?: CentreZoom | null;
 }
 
 const aUnTexte = (l: CarteCatalogue) => (l.texte ?? "").trim().length > 0;
@@ -88,7 +92,12 @@ function lireReponse(catalogue: Catalogue, mode: Mode, reponse: string): Defi | 
 }
 
 const lireDefi = (base: D1Database, jour: string, mode: Mode) =>
-  base.prepare("SELECT reponse FROM defis_du_jour WHERE jour = ? AND mode = ?").bind(jour, mode).first<{ reponse: string }>();
+  base
+    .prepare("SELECT reponse, centre FROM defis_du_jour WHERE jour = ? AND mode = ?")
+    .bind(jour, mode)
+    .first<{ reponse: string; centre: string | null }>();
+
+const ecrireCentre = (c: CentreZoom) => `${c.x},${c.y}`;
 
 /** Le défi d'un jour : lu en base, ou tiré puis enregistré à la première visite (INSERT OR IGNORE : un seul gagnant). */
 async function defiDuJour(base: D1Database, catalogue: Catalogue, jour: string, mode: Mode): Promise<Defi | null> {
@@ -96,12 +105,25 @@ async function defiDuJour(base: D1Database, catalogue: Catalogue, jour: string, 
   if (!ligne) {
     const hier = await lireDefi(base, jourPrecedent(jour), mode);
     const exclu = hier ? (lireReponse(catalogue, mode, hier.reponse)?.champion.id ?? null) : null;
-    const reponse = choisirReponse(catalogue, mode, exclu, aleatoireCrypto());
+    const alea = aleatoireCrypto();
+    const reponse = choisirReponse(catalogue, mode, exclu, alea);
     if (!reponse) return null;
-    await base.prepare("INSERT OR IGNORE INTO defis_du_jour (jour, mode, reponse) VALUES (?, ?, ?)").bind(jour, mode, reponse).run();
+    const centre = mode === "illustration" ? ecrireCentre(tirerCentreDuZoom(alea)) : null;
+    await base
+      .prepare("INSERT OR IGNORE INTO defis_du_jour (jour, mode, reponse, centre) VALUES (?, ?, ?, ?)")
+      .bind(jour, mode, reponse, centre)
+      .run();
+    ligne = await lireDefi(base, jour, mode);
+  } else if (mode === "illustration" && !lireCentreDuZoom(ligne.centre)) {
+    // Défi enregistré avant que le point de zoom soit stocké : on le tire une fois (un seul gagnant).
+    await base
+      .prepare("UPDATE defis_du_jour SET centre = ? WHERE jour = ? AND mode = ? AND centre IS NULL")
+      .bind(ecrireCentre(tirerCentreDuZoom(aleatoireCrypto())), jour, mode)
+      .run();
     ligne = await lireDefi(base, jour, mode);
   }
-  return ligne ? lireReponse(catalogue, mode, ligne.reponse) : null;
+  const defi = ligne ? lireReponse(catalogue, mode, ligne.reponse) : null;
+  return defi ? { ...defi, centre: lireCentreDuZoom(ligne?.centre) } : null;
 }
 
 interface LigneDevinette {
@@ -120,13 +142,13 @@ const lireEssais = (texte: string | undefined): string[] => {
   }
 };
 
-function indiceDu(mode: Mode, defi: Defi, jour: string, erreurs: number, trouve: boolean, catalogue: Catalogue) {
+function indiceDu(mode: Mode, defi: Defi, erreurs: number, trouve: boolean, catalogue: Catalogue) {
   if (mode === "emoji") return { emojis: emojisVisibles(defi.champion, erreurs, trouve), total: defi.champion.emojis.length };
   if (mode === "capacite" && defi.carte) {
     const champion = championsRiftbound(catalogue).find((ch) => ch.lol.id === defi.champion.id);
     return { texte: champion ? texteMasque(defi.carte, champion) : "" };
   }
-  if (mode === "illustration") return { centre: centreDuZoom(jour, defi.champion.id), zoom: zoomIllustration(erreurs, trouve) };
+  if (mode === "illustration") return { centre: defi.centre ?? { x: 50, y: 50 }, zoom: zoomIllustration(erreurs, trouve) };
   return null;
 }
 
@@ -160,7 +182,7 @@ async function etatDevinette(base: D1Database, catalogue: Catalogue, compteId: n
     gainPossible: trouve ? 0 : gainDevinette(mode, essais.length + 1),
     trouvesAujourdhui: (trouves?.results[0] as { n: number } | undefined)?.n ?? 0,
     hier: championHier ? vignette(championHier) : null,
-    indice: indiceDu(mode, defi, jour, erreurs, trouve, catalogue),
+    indice: indiceDu(mode, defi, erreurs, trouve, catalogue),
     reponse: trouve
       ? {
           ...vignette(defi.champion),

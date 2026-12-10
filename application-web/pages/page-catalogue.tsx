@@ -52,13 +52,20 @@ export function PageCatalogue() {
     if (tri) parametres.set("tri", tri);
     if (typeCarte) parametres.set("type", typeCarte);
     if (rechercheAppliquee) parametres.set("recherche", rechercheAppliquee);
+    let actif = true; // une réponse arrivée après un changement de page ou de filtre est ignorée
     appelerApi<ReponseCartes>("GET", `/catalogue/cartes?${parametres.toString()}`).then(
       (r) => {
+        if (!actif) return;
         setResultat(r);
         setErreur(null);
       },
-      (e: Error) => setErreur(e.message),
+      (e: Error) => {
+        if (actif) setErreur(e.message);
+      },
     );
+    return () => {
+      actif = false;
+    };
   }, [filtreSet, rarete, variante, tri, typeCarte, rechercheAppliquee, page]);
 
   const nbPages = resultat ? Math.max(1, Math.ceil(resultat.total / resultat.parPage)) : 1;

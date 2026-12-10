@@ -127,20 +127,26 @@ export function texteMasque(legende: CarteCatalogue, champion: ChampionRiftbound
   return texte;
 }
 
-/** Petit hachage déterministe (FNV-1a), pour le point de zoom du jour : aucun secret en jeu. */
-function hacher(texte: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < texte.length; i++) {
-    h ^= texte.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
+export interface CentreZoom {
+  x: number;
+  y: number;
 }
 
-/** Point de l'illustration sur lequel on zoome (en %, loin des bords), fixe pour la journée. */
-export function centreDuZoom(jour: string, code: string): { x: number; y: number } {
-  const h = hacher(`${jour}:${code}`);
-  return { x: 25 + (h % 51), y: 20 + ((h >>> 8) % 41) };
+/**
+ * Point de l'illustration sur lequel on zoome (en %, loin des bords). Tiré au hasard puis figé en base avec le défi :
+ * un point calculable à partir de la date et du champion permettrait de retrouver la réponse sans jouer.
+ */
+export function tirerCentreDuZoom(alea: () => number): CentreZoom {
+  return { x: 25 + Math.floor(alea() * 51), y: 20 + Math.floor(alea() * 41) };
+}
+
+/** Relit un point de zoom enregistré (« x,y ») ; null s'il est absent ou invalide. */
+export function lireCentreDuZoom(texte: string | null | undefined): CentreZoom | null {
+  const m = /^(\d{1,3}),(\d{1,3})$/.exec(texte ?? "");
+  if (!m) return null;
+  const x = Number(m[1]);
+  const y = Number(m[2]);
+  return x <= 100 && y <= 100 ? { x, y } : null;
 }
 
 /** Zoom de l'illustration : ×5 au départ, puis de moins en moins à chaque erreur, jusqu'à ×1 (image entière). */
