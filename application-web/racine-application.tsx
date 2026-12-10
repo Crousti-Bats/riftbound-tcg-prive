@@ -70,7 +70,7 @@ export function RacineApplication() {
     if (compte && pagesPubliques.includes(chemin) && chemin !== "/reinitialisation") naviguer("/");
     if (compte && chemin.startsWith("/admin") && compte.role !== "admin") naviguer("/");
     // Le jeu de cartes (decks, table, tutoriel, règles) a été retiré : ses anciennes adresses mènent aux mini-jeux.
-    if (compte && /^\/(jouer|decks|table|tutoriel|apprendre)(\/|$)/.test(chemin)) naviguer("/minijeux", { remplacer: true });
+    if (compte && ANCIENNES_ADRESSES_JEU.test(chemin)) naviguer("/minijeux", { remplacer: true });
     // Le salon et les messages privés sont dans la bulle de discussion : les anciennes adresses l'ouvrent.
     if (compte && (chemin.startsWith("/marche/salon") || chemin.startsWith("/marche/prive"))) {
       const avec = chemin.startsWith("/marche/prive/") ? decodeURIComponent(chemin.slice("/marche/prive/".length)) : null;
@@ -101,6 +101,9 @@ export function RacineApplication() {
   );
 }
 
+/** Anciennes adresses du jeu de cartes retiré : elles mènent aux mini-jeux. */
+const ANCIENNES_ADRESSES_JEU = /^\/(jouer|decks|table|tutoriel|apprendre)(\/|$)/;
+
 function Page({
   compte,
   chemin,
@@ -119,7 +122,8 @@ function Page({
   }
   if (chemin === "/catalogue") return <PageCatalogue />;
   if (chemin === "/collection") return <PageCollection />;
-  if (chemin === "/minijeux") return <PageMiniJeux />;
+  // Les anciennes adresses du jeu affichent directement les mini-jeux, le temps que l'URL soit remplacée.
+  if (chemin === "/minijeux" || ANCIENNES_ADRESSES_JEU.test(chemin)) return <PageMiniJeux />;
   if (chemin === "/minijeux/memory") return <PageMemory />;
   if (chemin === "/minijeux/champion") return <PageDevineChampion key="classique" mode="classique" />;
   const modeDevinette = MODES_DEVINETTE.find((m) => chemin === `/minijeux/champion/${m.code}`)?.code;

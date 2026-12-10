@@ -427,7 +427,7 @@ Décisions de l'utilisateur : la photo de profil est **l'illustration d'une cart
 - **Site** : solde 💎 et bouton **« ♻ Recycler mes doublons »** en haut de Ma collection (fenêtre récapitulative : chaque carte, quantités, gain, puis « Tout recycler ») ; sur chaque fiche de carte, « Recycler 1 normale / 1 foil » et « 🔨 Fabriquer » (grisé avec le manque si le solde ne suffit pas) ; sur l'accueil, solde et **« Acheter un booster (200 💎) »** sous le stock.
 - **Vérifications** : 305 tests (8 nouveaux : valeurs, ordre normales puis foil, protection par deck, runes jamais recyclées, foil ×2, refus sous le seuil, recyclages simultanés : un seul crédité, achat et fabrication avec solde insuffisant sans écriture, tri par quantité). Vrai moteur local (migration 0018 appliquée) : 23 boosters ouverts, 132 doublons recyclés pour 275 éclats, 4 recyclages simultanés → 1 crédité et 3 refusés, achat de booster. Interface non vue en capture (pas de navigateur sans écran sur ce poste) : à vérifier à l'œil.
 - **Depuis le 2026-11-27** (retrait des decks), on garde **1 exemplaire** de chaque carte, sans exception (`EXEMPLAIRES_PROTEGES` dans `regles-eclats.ts`).
-- **Runes recyclables** (demandé le 2026-11-15 : « pouvoir recycler les runes ») : rune normale **1 éclat**, rune alt **40** (8 % des boosters, environ 1 sur 12 comme les Alt Art), foil ×2. Même règle que les autres cartes : on garde 1 exemplaire, et plus si un deck en utilise davantage (les runes des decks comptent). Nouvelles catégories « Runes » et « Runes alt » dans la fenêtre de recyclage. Fabrication possible au même tarif (×40 : 40 éclats la rune, 1 600 la rune alt). Les **tokens** restent ni recyclables ni fabricables.
+- **Runes recyclables** (demandé le 2026-11-15 : « pouvoir recycler les runes ») : rune normale **1 éclat**, rune alt **40** (8 % des boosters, environ 1 sur 12 comme les Alt Art), foil ×2. Même règle que les autres cartes : on garde 1 exemplaire (depuis le 2026-11-27, plus aucune exception liée aux decks). Nouvelles catégories « Runes » et « Runes alt » dans la fenêtre de recyclage. Fabrication possible au même tarif (×40 : 40 éclats la rune, 1 600 la rune alt). Les **tokens** restent ni recyclables ni fabricables.
 
 ## 4tervicies. Mini-jeux : « Devine le champion » et Memory (demandé le 2026-11-13)
 
@@ -489,7 +489,7 @@ Décisions de l'utilisateur : la photo de profil est **l'illustration d'une cart
 
   Côté code, cela représente `serveur-api/decks/`, `serveur-api/table/`, cinq pages, quatre modules `outils/` avec leurs tests, environ 250 lignes de CSS, les routes `/api/decks` et `/api/parties`, les limites `decksParCompte` et `partiesParCompte`, et le filtre `domaines` de `/api/collection`, qui ne servait qu'à l'éditeur de deck.
 - **Données supprimées** :
-  - Migration **0021** : `DROP TABLE parties` et `DROP TABLE decks`, avec leurs index.
+  - Tables `decks` et `parties` : supprimées par la migration **0021**, livrée dans la PR **suivante**, une fois ce retrait déployé. Le workflow applique les migrations avant de déployer le Worker : supprimer les tables dans la même PR aurait laissé l'ancien Worker (qui lit encore `decks` pour le recyclage) en erreur 500 pendant le déploiement. Règle retenue : on retire d'abord le code, puis on supprime les données dans un déploiement suivant.
   - Durable Objects : le binding `SALLES` est retiré et une migration `v2-retrait-salles` (`deleted_classes: ["SalleDeJeu"]`) est ajoutée dans `cloudflare-wrangler.jsonc`. Au déploiement, Cloudflare efface les salles et leurs données. La migration `v1-salles` est gardée, car Cloudflare a besoin de l'historique.
   - Ces suppressions sont **définitives**.
 - **Navigation** : l'onglet « Jouer » devient **« Mini-jeux »** (`/minijeux`), sur PC comme sur téléphone. Les anciennes adresses (`/jouer`, `/decks…`, `/table/…`, `/tutoriel`, `/apprendre`) redirigent vers `/minijeux`.
@@ -497,7 +497,7 @@ Décisions de l'utilisateur : la photo de profil est **l'illustration d'une cart
 - **Vérifications** :
   - Lint, types et build OK. 259 tests passent : les tests des decks et de la table sont partis avec leur code, et le test du recyclage a été adapté.
   - Le déploiement à blanc (`wrangler deploy --dry-run`) accepte la configuration.
-  - Dans le moteur local (migration 0021 appliquée) : `/api/decks` répond 404, `/jouer` et `/decks/12` mènent aux mini-jeux, la barre de navigation est correcte sur PC et sur téléphone, sans erreur dans la console.
+  - Dans le moteur local : `/api/decks` répond 404, `/jouer` et `/decks/12` mènent aux mini-jeux, la barre de navigation est correcte sur PC et sur téléphone, sans erreur dans la console.
 
 ## 5. Démarche DevSecOps
 
@@ -571,9 +571,9 @@ Décisions de l'utilisateur : la photo de profil est **l'illustration d'une cart
 - **2026-11-10 — Boosters 10 max / 20 min, aperçu, annulation, wishlist, tri (§4undecies).** Migrations 0011 et 0012. 11 nouveaux tests.
 - **2026-11-10 — Profils des joueurs (§4decies).** Avatar (illustration d'une carte possédée), bio de 200 caractères, vitrine de 6 cartes, statistiques, page `/profil/<pseudo>`, avatars dans la navigation et le marché. Migration 0010. 9 tests.
 - **2026-11-13 — Mini-jeux (§4tervicies).** « Devine le champion », sur les règles de Loldle : les 173 champions de LoL, 4 modes (classique, emoji, capacité, illustration), un champion par jour. Memory avec les cartes de sa collection. Les deux rapportent des éclats (Memory plafonné à 30 par jour). Migration 0019. 13 nouveaux tests (319 au total).
-- **2026-11-27 — Retrait du jeu de cartes (§4quatervicies).** Decks, table de jeu, tuto et règles supprimés, données comprises (migration 0021, suppression des salles de jeu). L'onglet « Jouer » devient « Mini-jeux ». Éclats : 1 exemplaire toujours gardé.
 - **2026-11-12 — Fabrication ×10, barre du récapitulatif toujours en bas (§4duovicies).** Fabriquer une carte coûte 40 × sa valeur de recyclage (au lieu de 4 ×). Barre « Ouvrir un autre » collée en bas de l'écran même avec peu de cartes (colonne flex + `margin-top: auto`, toujours sticky quand la liste défile).
 - **2026-11-15 — Runes recyclables et vitrine de 18 cartes (§4duovicies, §4decies).** Rune 1 éclat, rune alt 40, tokens toujours exclus. Vitrine du profil sur 3 lignes (migration 0020). 2 tests ajoutés (307 au total sur `main`).
+- **2026-11-27 — Retrait du jeu de cartes (§4quatervicies).** Decks, table de jeu, tuto et règles supprimés, données comprises (suppression des salles de jeu ; tables supprimées par la migration 0021 dans la PR suivante). L'onglet « Jouer » devient « Mini-jeux ». Éclats : 1 exemplaire toujours gardé.
 - **2026-11-12 — Booster à 200 éclats (§4duovicies).** Au lieu de 100.
 - **2026-11-12 — Recyclage sélectif, Rares à 5 éclats (§4duovicies).** Choix par catégorie, avec ou sans les foils, carte par carte. 1 nouveau test (306 au total).
 - **2026-11-12 — Éclats et tri par nombre d'exemplaires (§4duovicies).** Recyclage des doublons (1 gardé + ceux des decks, foil ×2), achat de booster à 100 éclats, fabrication d'une carte à 4 × sa valeur. Migration 0018. Tri « plus rares d'abord » par défaut partout (PR #47). 8 nouveaux tests (305 au total).
