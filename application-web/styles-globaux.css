@@ -21,6 +21,8 @@
   --rayon-petit: 10px;
   --ombre: 0 10px 30px rgba(0, 0, 0, 0.35);
   --largeur-max: 1180px;
+  /* Hauteur de la barre d'onglets du bas sur téléphone (hors zone de sécurité). */
+  --hauteur-nav-bas: 66px;
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   line-height: 1.5;
 }
@@ -161,7 +163,7 @@ td.details { white-space: normal; max-width: 320px; color: var(--texte-doux); fo
 .bouton-icone:hover:not(:disabled) { color: var(--texte); border-color: var(--bordure-or); background: rgba(255, 255, 255, 0.05); box-shadow: none; filter: none; }
 .bouton-icone svg { width: 18px; height: 18px; }
 
-.nav-bas { display: none; }
+.nav-bas, .fond-plus { display: none; }
 
 @media (max-width: 760px) {
   .barre-haut-interieur { padding: 8px 14px; }
@@ -177,13 +179,59 @@ td.details { white-space: normal; max-width: 320px; color: var(--texte-doux); fo
     color: var(--texte-doux); text-decoration: none; font-size: 0.7rem; font-weight: 600;
   }
   .nav-bas-lien .nav-icone svg { width: 22px; height: 22px; }
-  .nav-bas-lien.actif { color: var(--accent-vif); background: rgba(212, 173, 98, 0.1); }
+  button.nav-bas-lien { min-height: 0; border: 0; background: none; box-shadow: none; font: inherit; font-size: 0.7rem; font-weight: 600; color: var(--texte-doux); }
+  button.nav-bas-lien:hover:not(:disabled) { background: none; box-shadow: none; filter: none; }
+  .nav-bas-lien.actif, button.nav-bas-lien.actif, button.nav-bas-lien.actif:hover:not(:disabled) { color: var(--accent-vif); background: rgba(212, 173, 98, 0.1); }
+  /* La déconnexion passe dans le panneau « Plus ». */
+  .profil .bouton-icone { display: none; }
   /* Place pour la barre d'onglets du bas. */
   body:has(.nav-bas) .conteneur { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+  /* Panneau « Plus » : posé sur la barre du bas, à portée du pouce. */
+  .fond-plus { display: block; position: fixed; inset: 0; z-index: 9; background: rgba(5, 8, 15, 0.6); }
+  .panneau-plus {
+    position: fixed; z-index: 9;
+    left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
+    bottom: calc(var(--hauteur-nav-bas) + env(safe-area-inset-bottom) + 8px);
+    display: flex; flex-direction: column; padding: 6px;
+    background: var(--fond-eleve); border: 1px solid var(--bordure-or); border-radius: var(--rayon);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+    animation: monter-plus 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .plus-lien {
+    display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; border-radius: var(--rayon-petit);
+    color: var(--texte); text-decoration: none; font: inherit; font-size: 1rem; font-weight: 600; text-align: left;
+  }
+  .plus-lien .nav-icone svg { width: 22px; height: 22px; color: var(--texte-doux); }
+  .plus-lien.actif { color: var(--accent-vif); background: rgba(212, 173, 98, 0.1); }
+  .plus-lien.actif .nav-icone svg { color: var(--accent-vif); }
+  button.plus-lien { width: 100%; border: 0; border-top: 1px solid var(--bordure); border-radius: 0 0 var(--rayon-petit) var(--rayon-petit); background: none; box-shadow: none; color: #f3b2b4; }
+  button.plus-lien:hover:not(:disabled) { background: rgba(255, 255, 255, 0.04); box-shadow: none; filter: none; }
+  button.plus-lien .nav-icone svg { color: currentColor; }
+}
+@keyframes monter-plus {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panneau-plus { animation: none; }
 }
 
 /* ---------- Catalogue ---------- */
 .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+/* PC : tous les filtres à plat. Téléphone : recherche + bouton « Filtres » qui déplie le reste. */
+.filtres-avances { display: contents; }
+.bouton-filtres { display: none; }
+@media (max-width: 600px) {
+  .filtres { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; padding: 12px; }
+  .bouton-filtres { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; }
+  .bouton-filtres svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .bouton-filtres.actif { border-color: var(--bordure-or); color: var(--accent-vif); }
+  .bouton-filtres .pastille { margin: 0; min-width: 20px; height: 20px; font-size: 0.75rem; background: var(--accent); color: var(--accent-texte); }
+  .filtres-avances { display: none; grid-column: 1 / -1; }
+  .filtres-avances.ouverts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .filtres-avances > .bascule, .filtres-avances > .filtre-tri { grid-column: 1 / -1; }
+  .filtres-avances select { min-width: 0; }
+}
 .grille-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
 .vignette-carte {
   display: flex; flex-direction: column; gap: 6px; padding: 0; min-height: 0; background: none; color: var(--texte);
@@ -322,10 +370,15 @@ td.details { white-space: normal; max-width: 320px; color: var(--texte-doux); fo
 
 @media (max-width: 680px) {
   .hero-booster::before { background: linear-gradient(0deg, rgba(7, 11, 20, 0.97) 0%, rgba(7, 11, 20, 0.85) 55%, rgba(7, 11, 20, 0.4) 100%); }
-  .hero-contenu { grid-template-columns: 1fr; }
-  .hero-paquet { order: -1; justify-self: center; width: 132px; margin: 0; }
-  .hero-infos { align-items: stretch; }
-  .hero-infos h1 { margin: 0; }
+  /* Téléphone : petit paquet à gauche du titre, le reste du bandeau sur toute la largeur,
+     pour que le bouton « Ouvrir » tienne dans le premier écran. */
+  .hero-contenu { grid-template-columns: 72px minmax(0, 1fr); gap: 14px 16px; align-items: start; }
+  .stock-nombre { font-size: 2.6rem; }
+  .hero-infos { display: contents; }
+  .hero-infos > * { grid-column: 1 / -1; }
+  .hero-paquet { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 72px; margin: 0; }
+  .hero-infos > .surtitre { grid-column: 2; grid-row: 1; align-self: end; }
+  .hero-infos > h1 { grid-column: 2; grid-row: 2; margin: -8px 0 0; font-size: 1.7rem; }
   .stock { max-width: none; }
   .bouton-principal { width: 100%; }
 }
@@ -379,7 +432,10 @@ td.details { white-space: normal; max-width: 320px; color: var(--texte-doux); fo
 .completion-set { display: flex; flex-direction: column; gap: 4px; }
 .barre-completion { height: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
 .barre-completion-remplie { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent-vif)); box-shadow: 0 0 8px rgba(243, 207, 134, 0.4); }
-@media (max-width: 680px) { .resume-collection { grid-template-columns: 1fr; } }
+@media (max-width: 680px) {
+  .resume-collection { grid-template-columns: 1fr; }
+  .completion { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+}
 
 /* Bascules de filtre (foil, doublons) */
 .bascule { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; }
@@ -771,12 +827,21 @@ button.bandeau-annonce-fermer:hover:not(:disabled) { color: var(--texte); border
 .chat-corps .prive-entete h2 { font-size: 1rem; }
 @media (max-width: 760px) {
   /* Au-dessus de la barre d'onglets du bas. */
-  .chat-bulle { bottom: calc(78px + env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); width: 52px; height: 52px; }
+  /* Téléphone : la bulle monte dans la barre du haut, à gauche de l'avatar, pour libérer le bas de l'écran. */
+  .chat-bulle {
+    /* Marge de la barre (14 px) + lien du profil (51 px) + 8 px d'écart ; centrée dans la barre de 59 px. */
+    top: calc(env(safe-area-inset-top) + 10px); bottom: auto; right: calc(env(safe-area-inset-right) + 73px);
+    width: 40px; height: 40px; z-index: 9; color: var(--texte-doux); background: transparent;
+    border: 1px solid var(--bordure); box-shadow: none;
+  }
+  .chat-bulle svg { width: 20px; height: 20px; }
+  .chat-bulle:hover:not(:disabled) { color: var(--texte); border-color: var(--bordure-or); filter: none; }
+  .chat-pastille { top: -6px; right: -6px; min-width: 18px; height: 18px; font-size: 0.7rem; padding: 0 5px; }
   .chat-panneau {
     inset: 0; width: auto; height: auto; border-radius: 0; border: none;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  .chat-panneau + .chat-bulle { bottom: auto; top: calc(10px + env(safe-area-inset-top)); right: 64px; width: 40px; height: 40px; opacity: 0; pointer-events: none; }
+  .chat-panneau + .chat-bulle { opacity: 0; pointer-events: none; }
 }
 
 /* Photo de profil personnelle */
@@ -804,8 +869,7 @@ label.bouton.desactive { opacity: 0.6; cursor: progress; }
 .modale.modale-annonce { max-width: 820px; }
 @media (max-width: 600px) {
   /* Formulaire d'annonce sur téléphone : filtres sur deux colonnes pour laisser la place aux cartes. */
-  .modale-annonce .filtres { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
-  .modale-annonce .filtres > label:first-child, .modale-annonce .filtres > .bascule { grid-column: 1 / -1; }
+  .modale-annonce .filtres { gap: 8px; padding: 10px; }
   .modale-annonce .filtres select, .modale-annonce .filtres input:not([type="checkbox"]) { min-height: 38px; padding: 6px 8px; font-size: 0.85rem; }
   .modale-annonce .onglet .aide { display: none; }
   .modale-annonce .choix-cartes { max-height: 46dvh; }
