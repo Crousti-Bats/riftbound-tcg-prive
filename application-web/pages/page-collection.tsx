@@ -64,15 +64,28 @@ export function PageCollection() {
     if (rechercheAppliquee) parametres.set("recherche", rechercheAppliquee);
     if (foil) parametres.set("foil", "1");
     if (doublons) parametres.set("doublons", "1");
+    let actif = true; // une réponse arrivée après un changement de page ou de filtre est ignorée
     appelerApi<ReponseCollection>("GET", `/collection?${parametres.toString()}`).then(
       (r) => {
+        if (!actif) return;
+        // Après un recyclage ou un changement de filtre, la page courante peut ne plus exister : on revient à la dernière.
+        const derniere = Math.max(1, Math.ceil(r.total / r.parPage));
+        if (page > derniere) {
+          setPage(derniere);
+          return;
+        }
         setResultat(r);
         setErreur(null);
         // La fiche ouverte suit les nouvelles quantités.
         setSelection((avant) => (avant ? (r.cartes.find((c) => c.code === avant.code) ?? avant) : avant));
       },
-      (e: Error) => setErreur(e.message),
+      (e: Error) => {
+        if (actif) setErreur(e.message);
+      },
     );
+    return () => {
+      actif = false;
+    };
   }, [filtreSet, rarete, variante, tri, typeCarte, rechercheAppliquee, foil, doublons, page, version]);
 
   const sets = useMemo<SetInfo[]>(

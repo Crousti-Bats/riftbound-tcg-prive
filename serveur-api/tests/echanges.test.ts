@@ -58,6 +58,18 @@ async function proposer(env: Env, cookie: string, corps: unknown = proposition()
   return env.appeler("POST", "/api/echanges", { cookie, corps });
 }
 
+describe("Compte désactivé", () => {
+  it("un échange proposé par un compte désactivé ne peut plus être accepté : rien n'est transféré", async () => {
+    const { env, alice, bob } = await deuxJoueurs();
+    const { json } = await proposer(env, alice);
+    env.bd.prepare("UPDATE comptes SET actif = 0 WHERE id = ?").run(id(env, "Alice"));
+    const r = await env.appeler("POST", `/api/echanges/${String(json.id)}/accepter`, { cookie: bob, corps: {} });
+    expect(r.statut).not.toBe(200);
+    expect(quantite(env, "Alice", "ogn-c0")).toBe(3);
+    expect(quantite(env, "Bob", "ogn-e0")).toBe(1);
+  });
+});
+
 describe("Créer une proposition", () => {
   it("crée la proposition, visible en « envoyées » pour l'auteur et « reçues » pour le destinataire", async () => {
     const { env, alice, bob } = await deuxJoueurs();

@@ -63,11 +63,19 @@ describe("Photo de profil", () => {
     expect((await envoyer(env, alice, SVG)).json.erreur).toBe("photo_invalide");
     expect((await envoyer(env, alice, b64([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0, 0]))).json.erreur).toBe("photo_invalide"); // GIF
     expect((await envoyer(env, alice, "pas du base64 !!!")).json.erreur).toBe("photo_invalide");
+    // Dimensions énormes déclarées dans un tout petit fichier (bombe de décompression) : refusées.
+    const enorme = Buffer.from(PNG, "base64");
+    enorme.writeUInt32BE(30_000, 16);
+    enorme.writeUInt32BE(30_000, 20);
+    expect((await envoyer(env, alice, enorme.toString("base64"))).json.erreur).toBe("photo_invalide");
+    const jpeg = (cote: number) => b64([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, cote >> 8, cote & 0xff, cote >> 8, cote & 0xff, 1, 1, 0x11, 0, 0xff, 0xd9]);
+    expect((await envoyer(env, alice, jpeg(4000))).json.erreur).toBe("photo_invalide");
     const tropGros = new Uint8Array(TAILLE_MAX_PHOTO + 10);
     tropGros.set([0xff, 0xd8, 0xff]);
     const reponse = await envoyer(env, alice, b64(tropGros));
     expect([400, 413]).toContain(reponse.statut);
     expect(env.bd.prepare("SELECT COUNT(*) AS n FROM photos_profil").get()).toEqual({ n: 0 });
+    expect((await envoyer(env, alice, jpeg(256))).statut).toBe(201); // un vrai JPEG 256 x 256 passe
   });
 
   it("retrait par le joueur ; modération par un admin (accès ouvert), journalisée", async () => {

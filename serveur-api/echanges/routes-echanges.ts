@@ -257,7 +257,8 @@ routesEchanges.post("/:id/accepter", async (c) => {
     base
       .prepare(
         `UPDATE echanges SET statut = 'accepte', termine_le = ?, jeton_acceptation = ?
-         WHERE id = ? AND destinataire_id = ? AND statut = 'en_attente' AND expire_le > ?`,
+         WHERE id = ? AND destinataire_id = ? AND statut = 'en_attente' AND expire_le > ?
+           AND EXISTS (SELECT 1 FROM comptes WHERE comptes.id = echanges.auteur_id AND comptes.actif = 1)`,
       )
       .bind(maintenant, jeton, echange.id, moi, maintenant),
   ];
