@@ -4,7 +4,7 @@ import { amorcerCataloguePourTest, viderCacheMemoire } from "../catalogue/source
 import type { CarteCatalogue, Catalogue } from "../catalogue/types-catalogue";
 import { CHAMPIONS_LOL, championLol, championLolDuNom } from "../minijeux/champions-lol";
 import {
-  centreDuZoom,
+  lireCentreDuZoom,
   championsRiftbound,
   comparer,
   emojisVisibles,
@@ -13,6 +13,7 @@ import {
   jourDeParis,
   jourPrecedent,
   texteMasque,
+  tirerCentreDuZoom,
   zoomIllustration,
 } from "../minijeux/regles-minijeux";
 import { creerEnvironnementDeTest } from "./outils/client-api-de-test";
@@ -146,7 +147,10 @@ describe("Règles des mini-jeux", () => {
     expect(emojisVisibles(xin, 0, true)).toHaveLength(5);
     expect([0, 2, 8, 20].map((e) => zoomIllustration(e, false))).toEqual([5, 4, 1, 1]);
     expect(zoomIllustration(0, true)).toBe(1);
-    expect(centreDuZoom("2026-11-13", "ogn-255-298")).toEqual(centreDuZoom("2026-11-13", "ogn-255-298"));
+    expect(tirerCentreDuZoom(() => 0)).toEqual({ x: 25, y: 20 });
+    expect(tirerCentreDuZoom(() => 0.9999)).toEqual({ x: 75, y: 60 });
+    expect(lireCentreDuZoom("40,33")).toEqual({ x: 40, y: 33 });
+    expect([null, "", "abc", "40", "400,3"].map(lireCentreDuZoom)).toEqual([null, null, null, null, null]);
     const yi = championsRiftbound(catalogue).find((c) => c.lol.id === "MasterYi");
     if (!yi?.legendes[1]) throw new Error("catalogue");
     expect(texteMasque(yi.legendes[1], yi)).toBe("??? frappe deux fois.");
@@ -225,6 +229,9 @@ describe("API « Devine le champion »", () => {
 
     const illustration = await env.appeler("GET", "/api/minijeux/devinette/illustration", { cookie });
     expect(illustration.json.indice).toMatchObject({ zoom: 5 });
+    // Point de zoom tiré une fois puis figé (pas recalculable à partir de la date et du champion).
+    const encore = await env.appeler("GET", "/api/minijeux/devinette/illustration", { cookie });
+    expect(encore.json.indice).toEqual(illustration.json.indice);
     expect(illustration.texte).not.toMatch(/XinZhao|Xin Zhao|splash/);
 
     const appels: string[] = [];

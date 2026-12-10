@@ -154,6 +154,21 @@ describe("Gestion des comptes", () => {
     const journal = await t.appeler("GET", "/api/admin/journal", { cookie });
     const types = (journal.json.evenements as Array<{ type: string }>).map((e) => e.type);
     expect(types).toEqual(expect.arrayContaining(["inscription", "elevation", "invitation_creee"]));
+    // Une limite invalide est une erreur de requête (400), pas une erreur serveur.
+    expect((await t.appeler("GET", "/api/admin/journal?limite=abc", { cookie })).statut).toBe(400);
+  });
+
+  it("désactiver un compte annule ses échanges en attente", async () => {
+    const t = creerEnvironnementDeTest();
+    const admin = await adminEleve(t);
+    await t.inscrire("Bob", "mot-de-passe-de-bob");
+    const { id } = t.bd.prepare("SELECT id FROM comptes WHERE pseudo = 'Bob'").get() as { id: number };
+    const { id: adminId } = t.bd.prepare("SELECT id FROM comptes WHERE pseudo = 'Crousti'").get() as { id: number };
+    t.bd
+      .prepare("INSERT INTO echanges (auteur_id, destinataire_id, statut, cree_le, expire_le) VALUES (?, ?, 'en_attente', ?, ?)")
+      .run(id, adminId, Date.now(), Date.now() + 3_600_000);
+    expect((await t.appeler("POST", `/api/admin/comptes/${id}/desactiver`, { cookie: admin, corps: {} })).statut).toBe(200);
+    expect(t.bd.prepare("SELECT statut FROM echanges WHERE auteur_id = ?").get(id)).toEqual({ statut: "annule" });
   });
 });
 

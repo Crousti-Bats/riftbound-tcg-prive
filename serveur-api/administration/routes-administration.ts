@@ -168,7 +168,17 @@ async function actionSurCompte(c: Context<ContexteApi>, action: ActionCompte) {
   if (!cible) return c.json({ erreur: "introuvable" }, 404);
 
   const requetes: D1PreparedStatement[] = [];
-  if (action === "desactiver") requetes.push(base.prepare("UPDATE comptes SET actif = 0 WHERE id = ?").bind(id.data));
+  if (action === "desactiver") {
+    requetes.push(
+      base.prepare("UPDATE comptes SET actif = 0 WHERE id = ?").bind(id.data),
+      // Ses échanges en attente (proposés ou reçus) sont annulés : un compte désactivé ne doit plus rien transférer.
+      base
+        .prepare(
+          "UPDATE echanges SET statut = 'annule', termine_le = ? WHERE statut = 'en_attente' AND (auteur_id = ? OR destinataire_id = ?)",
+        )
+        .bind(Date.now(), id.data, id.data),
+    );
+  }
   if (action === "reactiver") requetes.push(base.prepare("UPDATE comptes SET actif = 1 WHERE id = ?").bind(id.data));
   if (action !== "reactiver") requetes.push(base.prepare("DELETE FROM sessions WHERE compte_id = ?").bind(id.data));
   requetes.push(
@@ -316,11 +326,12 @@ routesAdministration.delete("/annonce-site", async (c) => {
 // ---------- Journal ----------
 
 routesAdministration.get("/journal", async (c) => {
-  const limite = schemaLimiteJournal.parse(c.req.query("limite") ?? undefined);
+  const limite = schemaLimiteJournal.safeParse(c.req.query("limite") ?? undefined);
+  if (!limite.success) return c.json({ erreur: "donnees_invalides" }, 400);
   const { results } = await c.env.BASE_DE_DONNEES.prepare(
     `SELECT id, horodatage, categorie, type, pseudo, ip, details FROM journal ORDER BY id DESC LIMIT ?`,
   )
-    .bind(limite)
+    .bind(limite.data)
     .all();
   return c.json({ evenements: results });
 });

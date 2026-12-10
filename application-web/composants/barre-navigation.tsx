@@ -80,11 +80,9 @@ const LIEN_ADMIN: Lien = { chemin: "/admin", libelle: "Admin", icone: ICONES.adm
 export function BarreNavigation({
   compte,
   chemin,
-  surDeconnexion,
 }: {
   compte: CompteCourant;
   chemin: string;
-  surDeconnexion: () => Promise<void>;
 }) {
   const [recuesEnAttente, setRecuesEnAttente] = useState(0);
   const [avatar, setAvatar] = useState<AvatarLeger | null>(null);
@@ -115,8 +113,9 @@ export function BarreNavigation({
 
   async function seDeconnecter() {
     await appelerApi("POST", "/auth/deconnexion", {}).catch(() => undefined);
-    await surDeconnexion();
-    naviguer("/connexion");
+    // Rechargement complet : les données gardées en mémoire (solde d'éclats, wishlist, discussion…) repartent de zéro,
+    // pour que le compte suivant sur le même appareil ne voie rien du précédent.
+    window.location.replace("/connexion");
   }
 
   const contenuLien = (l: Lien) => (

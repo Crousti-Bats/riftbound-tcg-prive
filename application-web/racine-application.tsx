@@ -70,10 +70,10 @@ export function RacineApplication() {
     if (compte && pagesPubliques.includes(chemin) && chemin !== "/reinitialisation") naviguer("/");
     if (compte && chemin.startsWith("/admin") && compte.role !== "admin") naviguer("/");
     // Le jeu de cartes (decks, table, tutoriel, règles) a été retiré : ses anciennes adresses mènent aux mini-jeux.
-    if (compte && /^\/(jouer|decks|table|tutoriel|apprendre)(\/|$)/.test(chemin)) naviguer("/minijeux", { remplacer: true });
+    if (compte && ANCIENNES_ADRESSES_JEU.test(chemin)) naviguer("/minijeux", { remplacer: true });
     // Le salon et les messages privés sont dans la bulle de discussion : les anciennes adresses l'ouvrent.
     if (compte && (chemin.startsWith("/marche/salon") || chemin.startsWith("/marche/prive"))) {
-      const avec = chemin.startsWith("/marche/prive/") ? decodeURIComponent(chemin.slice("/marche/prive/".length)) : null;
+      const avec = chemin.startsWith("/marche/prive/") ? decoderSegment(chemin.slice("/marche/prive/".length)) : null;
       ouvrirChat(chemin.startsWith("/marche/salon") ? { vue: "salon" } : { vue: "prive", avec });
       naviguer("/marche", { remplacer: true });
     }
@@ -91,7 +91,7 @@ export function RacineApplication() {
         </main>
       ) : (
         <>
-          {compte && chemin !== "/reinitialisation" && <BarreNavigation compte={compte} chemin={chemin} surDeconnexion={rafraichirCompte} />}
+          {compte && chemin !== "/reinitialisation" && <BarreNavigation compte={compte} chemin={chemin} />}
           {compte && chemin !== "/reinitialisation" && <BandeauAnnonce />}
           <Page compte={compte} chemin={chemin} rafraichirCompte={rafraichirCompte} />
           {compte && chemin !== "/reinitialisation" && <ChatFlottant chemin={chemin} />}
@@ -100,6 +100,18 @@ export function RacineApplication() {
     </>
   );
 }
+
+/** Décode un morceau d'adresse ; null s'il est mal formé (ex. « % » seul), au lieu de faire planter la page. */
+function decoderSegment(texte: string): string | null {
+  try {
+    return decodeURIComponent(texte);
+  } catch {
+    return null;
+  }
+}
+
+/** Anciennes adresses du jeu de cartes retiré : elles mènent aux mini-jeux. */
+const ANCIENNES_ADRESSES_JEU = /^\/(jouer|decks|table|tutoriel|apprendre)(\/|$)/;
 
 function Page({
   compte,
@@ -119,7 +131,8 @@ function Page({
   }
   if (chemin === "/catalogue") return <PageCatalogue />;
   if (chemin === "/collection") return <PageCollection />;
-  if (chemin === "/minijeux") return <PageMiniJeux />;
+  // Les anciennes adresses du jeu affichent directement les mini-jeux, le temps que l'URL soit remplacée.
+  if (chemin === "/minijeux" || ANCIENNES_ADRESSES_JEU.test(chemin)) return <PageMiniJeux />;
   if (chemin === "/minijeux/memory") return <PageMemory />;
   if (chemin === "/minijeux/champion") return <PageDevineChampion key="classique" mode="classique" />;
   const modeDevinette = MODES_DEVINETTE.find((m) => chemin === `/minijeux/champion/${m.code}`)?.code;
@@ -128,8 +141,8 @@ function Page({
   if (chemin === "/echanges/nouveau") return <PageNouvelEchange />;
   if (chemin === "/marche" || chemin.startsWith("/marche/")) return <PageMarche />;
   if (chemin.startsWith("/profil/")) {
-    const pseudo = decodeURIComponent(chemin.slice("/profil/".length));
-    if (/^[A-Za-z0-9_-]{3,20}$/.test(pseudo)) return <PageProfil key={pseudo} pseudo={pseudo} />;
+    const pseudo = decoderSegment(chemin.slice("/profil/".length));
+    if (pseudo && /^[A-Za-z0-9_-]{3,20}$/.test(pseudo)) return <PageProfil key={pseudo} pseudo={pseudo} />;
   }
   if (chemin.startsWith("/admin") && compte.role === "admin") {
     return <PageAdmin compte={compte} surChangementCompte={rafraichirCompte} />;

@@ -75,13 +75,20 @@ export function SelecteurCartes({ source, sets, dejaChoisi, surAjout, mode = "ec
     }
     if (typeCarte) parametres.set("type", typeCarte);
     if (rechercheAppliquee) parametres.set("recherche", rechercheAppliquee);
+    let actif = true; // une réponse arrivée après un changement de page ou de filtre est ignorée
     appelerApi<ReponseCollection>("GET", `${source}?${parametres.toString()}`).then(
       (r) => {
+        if (!actif) return;
         setResultat(r);
         setErreur(null);
       },
-      (e: Error) => setErreur(e.message),
+      (e: Error) => {
+        if (actif) setErreur(e.message);
+      },
     );
+    return () => {
+      actif = false;
+    };
   }, [source, filtreSet, rarete, variante, tri, typeCarte, rechercheAppliquee, page, parametreComparaison, seulementManquantes]);
 
   const nbPages = resultat ? Math.max(1, Math.ceil(resultat.total / resultat.parPage)) : 1;

@@ -190,31 +190,7 @@ routesBoosters.post("/ouvrir", async (c) => {
   const parOfferts = nombre - parStockNormal;
   const nouvelEtat = { stock: etat.stock - parStockNormal, tick: etat.tick };
 
-  // Décrément protégé (concurrence optimiste) : on n'écrit que si la ligne n'a pas bougé depuis la lecture.
-  // Ainsi deux ouvertures simultanées ne peuvent pas consommer les mêmes boosters deux fois.
-  const decrement = await base
-    .prepare(
-      `UPDATE comptes SET stock_boosters = ?, boosters_tick = ?, boosters_bonus = ?
-       WHERE id = ? AND stock_boosters = ? AND boosters_tick = ? AND boosters_bonus = ?`,
-    )
-    .bind(
-      nouvelEtat.stock,
-      nouvelEtat.tick,
-      offerts - parOfferts,
-      compte.id,
-      ligne?.stock_boosters ?? 0,
-      ligne?.boosters_tick ?? maintenant,
-      offerts,
-    )
-    .run();
-  if (decrement.meta.changes !== 1) {
-    // Une autre ouverture a modifié le stock entre-temps : on demande de réessayer (aucune carte n'a été ajoutée).
-    return c.json({ erreur: "conflit_ouverture" }, 409);
-  }
-
-  // Le décrément est acquis : on tire les cartes et on les ajoute à la collection de façon atomique.
-  // Quel que soit le nombre de boosters, le lot fait au plus 4 requêtes (json_each) : D1 limite le nombre de
-  // requêtes par appel, et 20 boosters de 14 cartes en feraient 280 une par une.
+  // Le tirage est fait AVANT toute écriture (calcul pur) : une erreur ici ne coûte aucun booster.
   const pools = construirePools(catalogue);
   const alea = aleatoireCrypto();
   const boosters = Array.from({ length: nombre }, () => tirerBooster(pools, set, alea));
@@ -227,7 +203,33 @@ routesBoosters.post("/ouvrir", async (c) => {
     ligneQuantite[2] += 1;
     quantites.set(cle, ligneQuantite);
   }
+  const parCode = new Map(catalogue.cartes.map((carte) => [carte.code, carte]));
+  const remarquables = tirees.filter((t) => {
+    const carte = parCode.get(t.code);
+    return carte && estRemarquable(carte);
+  });
+
+  // Un seul lot D1 atomique : décrément du stock ET ajout des cartes. Soit tout passe, soit rien.
+  // Décrément protégé (concurrence optimiste) : on n'écrit que si la ligne n'a pas bougé depuis la lecture.
+  // Si elle a bougé (autre ouverture simultanée), la garde qui suit viole CHECK (stock_boosters >= 0) et annule le lot :
+  // deux ouvertures ne peuvent pas consommer les mêmes boosters, et aucune carte n'est ajoutée sans décrément.
+  // Quel que soit le nombre de boosters, le lot reste court (json_each) : D1 limite le nombre de requêtes par appel.
   const requetes = [
+    base
+      .prepare(
+        `UPDATE comptes SET stock_boosters = ?, boosters_tick = ?, boosters_bonus = ?
+         WHERE id = ? AND stock_boosters = ? AND boosters_tick = ? AND boosters_bonus = ?`,
+      )
+      .bind(
+        nouvelEtat.stock,
+        nouvelEtat.tick,
+        offerts - parOfferts,
+        compte.id,
+        ligne?.stock_boosters ?? 0,
+        ligne?.boosters_tick ?? maintenant,
+        offerts,
+      ),
+    base.prepare("UPDATE comptes SET stock_boosters = -1 WHERE id = ? AND changes() = 0").bind(compte.id),
     base
       .prepare(
         // « WHERE true » : sans lui, SQLite confond le ON de l'upsert avec une jointure (INSERT … SELECT … ON CONFLICT).
@@ -246,11 +248,6 @@ routesBoosters.post("/ouvrir", async (c) => {
       .bind(compte.id, set, maintenant, JSON.stringify(boosters.map((_, i) => i))),
   ];
   // Cartes remarquables (Epic et au-delà) : tracées pour le monitoring admin, dans le même lot atomique.
-  const parCode = new Map(catalogue.cartes.map((carte) => [carte.code, carte]));
-  const remarquables = tirees.filter((t) => {
-    const carte = parCode.get(t.code);
-    return carte && estRemarquable(carte);
-  });
   if (remarquables.length) {
     requetes.push(
       base
@@ -261,7 +258,13 @@ routesBoosters.post("/ouvrir", async (c) => {
         .bind(compte.id, maintenant, JSON.stringify(remarquables.map((t) => [t.code, t.foil ? 1 : 0]))),
     );
   }
-  await base.batch(requetes);
+  try {
+    await base.batch(requetes);
+  } catch (err) {
+    // Une autre ouverture a modifié le stock entre-temps : rien n'a été écrit, on demande de réessayer.
+    if (/CHECK constraint failed/i.test(String(err))) return c.json({ erreur: "conflit_ouverture" }, 409);
+    throw err;
+  }
 
   // Enrichissement pour l'affichage (données de carte issues du catalogue, jamais de la base).
   // La fiche de carte du site lit tous les champs (domaines, texte, énergie…) : on renvoie la carte complète,
