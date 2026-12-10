@@ -370,30 +370,17 @@ td.details { white-space: normal; max-width: 320px; color: var(--texte-doux); fo
 
 @media (max-width: 680px) {
   .hero-booster::before { background: linear-gradient(0deg, rgba(7, 11, 20, 0.97) 0%, rgba(7, 11, 20, 0.85) 55%, rgba(7, 11, 20, 0.4) 100%); }
-  .hero-contenu { grid-template-columns: 1fr; }
-  .hero-paquet { order: -1; justify-self: center; width: 108px; margin: 0; }
-  /* Sets sur une seule ligne qui défile, pour garder le bandeau compact. */
-  .choix-sets {
-    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
-    margin: 0 calc(-1 * clamp(20px, 4vw, 52px)); padding: 2px clamp(20px, 4vw, 52px);
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-  }
-  .choix-sets::-webkit-scrollbar { display: none; }
-  .puce-set { flex: none; scroll-snap-align: start; }
-  .hero-infos { align-items: stretch; }
-  .hero-infos h1 { margin: 0; }
+  /* Téléphone : petit paquet à gauche du titre, le reste du bandeau sur toute la largeur,
+     pour que le bouton « Ouvrir » tienne dans le premier écran. */
+  .hero-contenu { grid-template-columns: 72px minmax(0, 1fr); gap: 14px 16px; align-items: start; }
+  .stock-nombre { font-size: 2.6rem; }
+  .hero-infos { display: contents; }
+  .hero-infos > * { grid-column: 1 / -1; }
+  .hero-paquet { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 72px; margin: 0; }
+  .hero-infos > .surtitre { grid-column: 2; grid-row: 1; align-self: end; }
+  .hero-infos > h1 { grid-column: 2; grid-row: 2; margin: -8px 0 0; font-size: 1.7rem; }
   .stock { max-width: none; }
   .bouton-principal { width: 100%; }
-}
-@media (max-width: 680px) {
-  /* Téléphone : choisir le set puis ouvrir, tout en haut du bandeau ; le stock et le minuteur passent dessous.
-     Le bouton « Ouvrir » tient ainsi dans le premier écran, même sur un petit téléphone. */
-  .hero-infos .choix-sets { order: 1; }
-  .hero-infos .bouton-principal { order: 2; }
-  .hero-infos .ouvrir-plusieurs { order: 3; margin-top: -8px; }
-  .hero-infos .stock { order: 4; }
-  .hero-infos .message-erreur { order: 5; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-paquet img { animation: none; }
