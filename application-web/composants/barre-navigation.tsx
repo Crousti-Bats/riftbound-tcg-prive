@@ -1,8 +1,9 @@
 /**
  * Navigation commune à toutes les pages du joueur connecté :
  * barre du haut (logo, liens, déconnexion) et, sur téléphone, barre d'onglets en bas de l'écran.
+ * Sur téléphone, la barre du bas garde 5 onglets : les pages secondaires passent dans le panneau « Plus ».
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { appelerApi, type CompteCourant } from "../outils/appels-api";
 import { naviguer } from "../outils/navigation";
 import { type AvatarLeger, lienProfil, surProfilModifie } from "../outils/profils";
@@ -60,6 +61,19 @@ const ICONES = {
       <path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z" />
     </svg>
   ),
+  plus: (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...trait}>
+      <circle cx="5.5" cy="12" r="1.2" />
+      <circle cx="12" cy="12" r="1.2" />
+      <circle cx="18.5" cy="12" r="1.2" />
+    </svg>
+  ),
+  profil: (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...trait}>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5" />
+    </svg>
+  ),
   sortie: (
     <svg viewBox="0 0 24 24" aria-hidden="true" {...trait}>
       <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />
@@ -67,11 +81,15 @@ const ICONES = {
   ),
 };
 
-const LIENS: Lien[] = [
+/** Onglets toujours visibles dans la barre du bas sur téléphone. */
+const LIENS_PRINCIPAUX: Lien[] = [
   { chemin: "/", libelle: "Boosters", icone: ICONES.accueil, actif: (c) => c === "/" },
   { chemin: "/collection", libelle: "Collection", icone: ICONES.collection, actif: (c) => c === "/collection" },
   { chemin: "/minijeux", libelle: "Mini-jeux", icone: ICONES.minijeux, actif: (c) => c.startsWith("/minijeux") },
   { chemin: "/echanges", libelle: "Échanges", icone: ICONES.echanges, actif: (c) => c.startsWith("/echanges") },
+];
+/** Sur téléphone, dans le panneau « Plus ». */
+const LIENS_SECONDAIRES: Lien[] = [
   { chemin: "/marche", libelle: "Marché", icone: ICONES.marche, actif: (c) => c.startsWith("/marche") },
   { chemin: "/catalogue", libelle: "Catalogue", icone: ICONES.catalogue, actif: (c) => c === "/catalogue" },
 ];
@@ -86,7 +104,34 @@ export function BarreNavigation({
 }) {
   const [recuesEnAttente, setRecuesEnAttente] = useState(0);
   const [avatar, setAvatar] = useState<AvatarLeger | null>(null);
-  const liens = compte.role === "admin" ? [...LIENS, LIEN_ADMIN] : LIENS;
+  // Page sur laquelle le panneau « Plus » a été ouvert : il se referme de lui-même quand on change de page.
+  const [plusOuvertSur, setPlusOuvertSur] = useState<string | null>(null);
+  const plusOuvert = plusOuvertSur === chemin;
+  const setPlusOuvert = (ouvert: boolean) => setPlusOuvertSur(ouvert ? chemin : null);
+  const boutonPlus = useRef<HTMLButtonElement>(null);
+  const panneauPlus = useRef<HTMLDivElement>(null);
+  const secondaires = compte.role === "admin" ? [...LIENS_SECONDAIRES, LIEN_ADMIN] : LIENS_SECONDAIRES;
+  const liens = [...LIENS_PRINCIPAUX, ...secondaires];
+  const monProfil: Lien = {
+    chemin: lienProfil(compte.pseudo),
+    libelle: "Mon profil",
+    icone: ICONES.profil,
+    actif: (c) => c === lienProfil(compte.pseudo),
+  };
+  const plusActif = [...secondaires, monProfil].some((l) => l.actif(chemin));
+
+  // Ouvert : focus sur le premier lien, Échap referme et rend le focus au bouton « Plus ».
+  useEffect(() => {
+    if (!plusOuvert) return;
+    panneauPlus.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const echap = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setPlusOuvertSur(null);
+      boutonPlus.current?.focus();
+    };
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [plusOuvert]);
 
   // Pastille des propositions reçues : relue à chaque changement de page (bonus, aucune erreur affichée).
   useEffect(() => {
@@ -140,6 +185,7 @@ export function BarreNavigation({
       aria-current={l.actif(chemin) ? "page" : undefined}
       onClick={(e) => {
         e.preventDefault();
+        setPlusOuvertSur(null);
         naviguer(l.chemin);
       }}
     >
@@ -187,8 +233,37 @@ export function BarreNavigation({
           </div>
         </div>
       </header>
+      {plusOuvert && (
+        <div className="fond-plus" onClick={() => setPlusOuvert(false)}>
+          <div
+            ref={panneauPlus}
+            id="panneau-plus"
+            className="panneau-plus"
+            role="dialog"
+            aria-label="Plus de pages"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {[...secondaires, monProfil].map((l) => lien(l, "plus-lien"))}
+            <button type="button" className="plus-lien plus-sortie" onClick={() => void seDeconnecter()}>
+              <span className="nav-icone">{ICONES.sortie}</span>
+              <span className="nav-libelle">Se déconnecter</span>
+            </button>
+          </div>
+        </div>
+      )}
       <nav className="nav-bas" aria-label="Navigation">
-        {liens.map((l) => lien(l, "nav-bas-lien"))}
+        {LIENS_PRINCIPAUX.map((l) => lien(l, "nav-bas-lien"))}
+        <button
+          ref={boutonPlus}
+          type="button"
+          className={plusActif || plusOuvert ? "nav-bas-lien actif" : "nav-bas-lien"}
+          aria-expanded={plusOuvert}
+          aria-controls="panneau-plus"
+          onClick={() => setPlusOuvert(!plusOuvert)}
+        >
+          <span className="nav-icone">{ICONES.plus}</span>
+          <span className="nav-libelle">Plus</span>
+        </button>
       </nav>
     </>
   );

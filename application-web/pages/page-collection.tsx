@@ -156,6 +156,7 @@ export function PageCollection() {
         tri={tri}
         surTri={(v) => changerFiltre(() => setTri(v))}
         triQuantite
+        actifsEnPlus={Number(foil) + Number(doublons)}
       >
         <label className="bascule">
           <input type="checkbox" checked={foil} onChange={(e) => changerFiltre(() => setFoil(e.target.checked))} /> Foil
