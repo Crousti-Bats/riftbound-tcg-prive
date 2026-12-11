@@ -209,6 +209,15 @@ routesBoosters.post("/ouvrir", async (c) => {
     return carte && estRemarquable(carte);
   });
 
+  // Cartes que je n'avais pas encore, ni en normale ni en foil : lu avant l'ajout, pour le sceau « Nouvelle ! ».
+  const { results: dejaPossedees } = await base
+    .prepare(
+      "SELECT DISTINCT card_code FROM collection WHERE compte_id = ? AND quantite > 0 AND card_code IN (SELECT value FROM json_each(?))",
+    )
+    .bind(compte.id, JSON.stringify([...new Set(tirees.map((t) => t.code))]))
+    .all<{ card_code: string }>();
+  const connues = new Set(dejaPossedees.map((r) => r.card_code));
+
   // Un seul lot D1 atomique : décrément du stock ET ajout des cartes. Soit tout passe, soit rien.
   // Décrément protégé (concurrence optimiste) : on n'écrit que si la ligne n'a pas bougé depuis la lecture.
   // Si elle a bougé (autre ouverture simultanée), la garde qui suit viole CHECK (stock_boosters >= 0) et annule le lot :
@@ -269,10 +278,14 @@ routesBoosters.post("/ouvrir", async (c) => {
   // Enrichissement pour l'affichage (données de carte issues du catalogue, jamais de la base).
   // La fiche de carte du site lit tous les champs (domaines, texte, énergie…) : on renvoie la carte complète,
   // exactement comme le catalogue et la collection, plus le foil et le slot du tirage.
+  // « nouvelle » : carte jamais eue avant cette ouverture ; tirée deux fois, seul le premier exemplaire l'est.
   const enrichir = (booster: typeof tirees) =>
     booster.flatMap((t) => {
       const carte = parCode.get(t.code);
-      return carte ? [{ ...carte, foil: t.foil, slot: t.slot }] : [];
+      if (!carte) return [];
+      const nouvelle = !connues.has(t.code);
+      connues.add(t.code);
+      return [{ ...carte, foil: t.foil, slot: t.slot, nouvelle }];
     });
   const parBooster = boosters.map(enrichir);
 

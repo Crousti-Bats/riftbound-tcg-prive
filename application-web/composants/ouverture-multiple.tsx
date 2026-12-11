@@ -11,7 +11,7 @@ import { ImageCarte } from "./image-carte";
 import { lireSansAnimation } from "./ouverture-booster";
 import type { CarteOuverte } from "../outils/libelles-cartes";
 import { naviguer } from "../outils/navigation";
-import { REVELATION, categorieRevelation, ordreRecapitulatif } from "../outils/ouverture-revelation";
+import { REVELATION, categorieRevelation, nouvellesDabord, ordreRecapitulatif } from "../outils/ouverture-revelation";
 
 /** Sets qui ont une ambiance dédiée (mêmes clés que l'ouverture d'un seul booster). */
 const SETS_VISUELS = ["ogn", "sfd", "unl", "ven", "rad"];
@@ -49,10 +49,13 @@ function regrouper(cartes: CarteOuverte[]): Groupe[] {
   for (const carte of ordreRecapitulatif(cartes)) {
     const cle = `${carte.code}|${carte.foil ? 1 : 0}`;
     const g = groupes.get(cle);
-    if (g) g.nombre += 1;
-    else groupes.set(cle, { carte, nombre: 1 });
+    if (!g) groupes.set(cle, { carte, nombre: 1 });
+    else {
+      g.nombre += 1;
+      if (carte.nouvelle) g.carte = carte; // le groupe garde la marque « Nouvelle »
+    }
   }
-  return [...groupes.values()];
+  return nouvellesDabord([...groupes.values()].map((g) => ({ ...g, nouvelle: g.carte.nouvelle })));
 }
 
 export function OuvertureMultiple({ set, nomSet, nombre, imagesPaquets, ouvrir, restants, surFermer }: Props) {
@@ -125,7 +128,8 @@ export function OuvertureMultiple({ set, nomSet, nombre, imagesPaquets, ouvrir, 
   }, [selection, phase, surFermer]);
 
   const cartes = boosters.flat();
-  const meilleures = ordreRecapitulatif(cartes.filter((c) => rang(c) >= 2));
+  const meilleures = nouvellesDabord(ordreRecapitulatif(cartes.filter((c) => rang(c) >= 2)));
+  const nouvelles = cartes.filter((c) => c.nouvelle).length;
   const reste = regrouper(cartes.filter((c) => rang(c) < 2));
   const foils = cartes.filter((c) => c.foil).length;
   // Bilan par catégorie (Rare et mieux), de la plus précieuse à la moins précieuse.
@@ -157,6 +161,7 @@ export function OuvertureMultiple({ set, nomSet, nombre, imagesPaquets, ouvrir, 
           {info.nom}
         </em>
         {exemplaires > 1 && <span className="om-exemplaires">×{exemplaires}</span>}
+        {carte.nouvelle && <span className="ob-mini-nouvelle">Nouvelle</span>}
       </button>
     );
   };
@@ -225,6 +230,14 @@ export function OuvertureMultiple({ set, nomSet, nombre, imagesPaquets, ouvrir, 
           </h2>
           <p>
             {cartes.length} cartes · {meilleures.length} rare{meilleures.length > 1 ? "s" : ""} ou mieux · {foils} foil{foils > 1 ? "s" : ""}
+            {nouvelles > 0 && (
+              <>
+                {" · "}
+                <strong className="ob-compte-nouvelles">
+                  {nouvelles} nouvelle{nouvelles > 1 ? "s" : ""}
+                </strong>
+              </>
+            )}
           </p>
           {bilan.size > 0 && (
             <div className="om-bilan">

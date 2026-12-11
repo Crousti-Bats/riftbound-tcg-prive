@@ -257,6 +257,26 @@ describe("API /api/boosters", () => {
     expect(totalCollection(env.bd, "Alice")).toBe(28);
   });
 
+  it("marque « nouvelle » une carte jamais eue, une seule fois même tirée plusieurs fois", async () => {
+    const env = creerEnvironnementDeTest();
+    const cookie = await env.inscrire("Alice", "motdepasse");
+    env.bd.prepare("UPDATE comptes SET stock_boosters = 10, boosters_tick = ? WHERE pseudo = ?").run(Date.now(), "Alice");
+    const ouvrir = async () =>
+      ((await env.appeler("POST", "/api/boosters/ouvrir", { cookie, corps: { set: "ogn", nombre: 3 } })).json as unknown as {
+        cartes: Array<{ code: string; nouvelle: boolean }>;
+      }).cartes;
+
+    // Collection vide : le premier exemplaire de chaque carte est nouveau, les suivants non.
+    const premieres = await ouvrir();
+    const vues = new Set<string>();
+    for (const carte of premieres) {
+      expect(carte.nouvelle).toBe(!vues.has(carte.code));
+      vues.add(carte.code);
+    }
+    // Ensuite, une carte déjà obtenue (normale ou foil) n'est plus jamais nouvelle.
+    for (const carte of await ouvrir()) if (vues.has(carte.code)) expect(carte.nouvelle).toBe(false);
+  });
+
   it("ouvre plusieurs boosters d'un coup : stock normal puis offerts, toutes les cartes en un seul lot", async () => {
     const env = creerEnvironnementDeTest();
     const cookie = await env.inscrire("Alice", "motdepasse");

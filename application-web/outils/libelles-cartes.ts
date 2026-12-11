@@ -34,6 +34,8 @@ export interface SetInfo {
 export interface CarteOuverte extends Carte {
   foil: boolean;
   slot: "common" | "uncommon" | "foil" | "rarePlus" | "runeToken";
+  /** Carte que je n'avais pas encore (ni normale ni foil) avant cette ouverture. */
+  nouvelle: boolean;
 }
 
 /** Carte possédée dans la collection : quantité normale et quantité foil. */

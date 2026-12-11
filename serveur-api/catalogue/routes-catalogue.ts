@@ -28,6 +28,8 @@ const schemaRecherche = z.object({
   type: z.string().regex(/^[A-Za-z]{2,20}$/).optional(),
   recherche: z.string().trim().max(50).optional(),
   tri: z.enum(TRIS).optional(),
+  /** Seulement les cartes que j'ai (au moins un exemplaire, normal ou foil), ou seulement celles qui me manquent. */
+  possession: z.enum(["possedees", "manquantes"]).optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
 
@@ -39,21 +41,24 @@ routesCatalogue.get("/sets", async (c) => {
 routesCatalogue.get("/cartes", async (c) => {
   const filtres = schemaRecherche.safeParse(c.req.query());
   if (!filtres.success) return c.json({ erreur: "donnees_invalides" }, 400);
-  const { set, rarete, variante, type, recherche, tri, page } = filtres.data;
+  const { set, rarete, variante, type, recherche, tri, possession, page } = filtres.data;
 
   const catalogue = await obtenirCatalogue();
-  // `manquantes=1` (annonce « Qui a ? ») : seulement les cartes que je n'ai pas, ni en normale ni en foil.
-  let possedees: Set<string> | null = null;
+  // Mes exemplaires par carte (normaux et foils ensemble) : badge ×n et filtre de possession.
+  const quantites = new Map<string, number>();
   const compte = c.get("compte");
-  if (c.req.query("manquantes") === "1" && compte) {
-    const { results } = await c.env.BASE_DE_DONNEES.prepare("SELECT DISTINCT card_code FROM collection WHERE compte_id = ? AND quantite > 0")
+  if (compte) {
+    const { results } = await c.env.BASE_DE_DONNEES.prepare(
+      "SELECT card_code, SUM(quantite) AS quantite FROM collection WHERE compte_id = ? AND quantite > 0 GROUP BY card_code",
+    )
       .bind(compte.id)
-      .all<{ card_code: string }>();
-    possedees = new Set(results.map((r) => r.card_code));
+      .all<{ card_code: string; quantite: number }>();
+    for (const r of results) quantites.set(r.card_code, r.quantite);
   }
   const mots = recherche ? sansAccents(recherche).split(/\s+/).filter(Boolean) : [];
   const filtrees = catalogue.cartes.filter((carte) => {
-    if (possedees?.has(carte.code)) return false;
+    if (possession === "manquantes" && quantites.has(carte.code)) return false;
+    if (possession === "possedees" && !quantites.has(carte.code)) return false;
     if (set && carte.set !== set) return false;
     if (rarete && carte.rarete !== rarete) return false;
     if (variante && carte.variante !== variante) return false;
@@ -68,7 +73,7 @@ routesCatalogue.get("/cartes", async (c) => {
 
   const debut = (page - 1) * CARTES_PAR_PAGE;
   return c.json({
-    cartes: resultat.slice(debut, debut + CARTES_PAR_PAGE),
+    cartes: resultat.slice(debut, debut + CARTES_PAR_PAGE).map((carte) => ({ ...carte, possedees: quantites.get(carte.code) ?? 0 })),
     total: resultat.length,
     page,
     parPage: CARTES_PAR_PAGE,

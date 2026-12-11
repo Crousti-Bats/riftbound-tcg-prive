@@ -115,6 +115,11 @@ export function ordreRecapitulatif<T extends Pick<CarteOuverte, "rarete" | "vari
     .map((x) => x.carte);
 }
 
+/** Les cartes nouvelles (jamais eues avant l'ouverture) d'abord, chaque groupe gardant son ordre. */
+export function nouvellesDabord<T extends { nouvelle: boolean }>(cartes: T[]): T[] {
+  return [...cartes.filter((c) => c.nouvelle), ...cartes.filter((c) => !c.nouvelle)];
+}
+
 /** « unl-238-219 » → numéro 238 sur 219 (pour le compteur qui dépasse le total des Overnumbered). */
 export function numerosCarte(code: string): { numero: number; total: number } | null {
   const m = /(\d+)\D+(\d+)$/.exec(code);
