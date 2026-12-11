@@ -421,6 +421,11 @@ td.details { white-space: normal; max-width: 320px; color: var(--texte-doux); fo
   background: rgba(5, 8, 15, 0.8); color: var(--texte); border: 1px solid var(--bordure);
 }
 .badge-foil { position: absolute; top: 6px; right: 6px; font-size: 0.9rem; }
+/* Catalogue : les cartes qui me manquent sont ternies (elles reprennent leurs couleurs au survol). */
+.vignette-carte.non-possedee .cadre-carte { border-color: color-mix(in srgb, var(--couleur-rarete, var(--bordure)) 35%, var(--fond-carte)); }
+.vignette-carte.non-possedee .cadre-carte img { filter: grayscale(0.85) brightness(0.55); transition: filter 0.2s ease; }
+.vignette-carte.non-possedee:hover .cadre-carte img, .vignette-carte.non-possedee:focus-visible .cadre-carte img { filter: grayscale(0.3) brightness(0.85); }
+.vignette-carte.non-possedee .legende-carte { color: var(--texte-doux); }
 
 /* Suivi de complétion */
 .resume-collection { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px 32px; margin-bottom: 20px; }

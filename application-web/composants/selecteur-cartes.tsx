@@ -71,7 +71,7 @@ export function SelecteurCartes({ source, sets, dejaChoisi, surAjout, mode = "ec
     if (parametreComparaison) {
       const [cle, valeur] = parametreComparaison.split("=");
       if (cle && valeur) parametres.set(cle, valeur);
-      if (seulementManquantes) parametres.set("manquantes", "1");
+      if (seulementManquantes) parametres.set("possession", "manquantes");
     }
     if (typeCarte) parametres.set("type", typeCarte);
     if (rechercheAppliquee) parametres.set("recherche", rechercheAppliquee);

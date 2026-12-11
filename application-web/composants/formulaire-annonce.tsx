@@ -64,7 +64,7 @@ export function FormulaireAnnonce({ surFermeture, surCreation }: Props) {
     if (rarete) params.set("rarete", rarete);
     if (variante) params.set("variante", variante);
     if (tri) params.set("tri", tri);
-    if (type === "cherche" && manquantes) params.set("manquantes", "1");
+    if (type === "cherche" && manquantes) params.set("possession", "manquantes");
     let annule = false;
     appelerApi<{ cartes: CarteChoix[]; total: number; parPage: number }>("GET", `${source}?${params}`).then(
       (r) => {

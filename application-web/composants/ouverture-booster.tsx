@@ -7,7 +7,7 @@ import { FicheCarte } from "./fiche-carte";
 import { ImageCarte } from "./image-carte";
 import type { CarteOuverte } from "../outils/libelles-cartes";
 import { naviguer } from "../outils/navigation";
-import { REVELATION, categorieRevelation, ordreRecapitulatif } from "../outils/ouverture-revelation";
+import { REVELATION, categorieRevelation, nouvellesDabord, ordreRecapitulatif } from "../outils/ouverture-revelation";
 import { type Scene, monterScene } from "../outils/ouverture-scene";
 import { definirSon, sonActif } from "../outils/ouverture-sons";
 
@@ -103,8 +103,8 @@ export function OuvertureBooster({
         setScelle(false);
         return appelOuvrir.current();
       },
-      // Récapitulatif : les plus rares en premier (la révélation, elle, garde la meilleure pour la fin).
-      surTerminee: (cartes) => setRecap(ordreRecapitulatif(cartes)),
+      // Récapitulatif : les nouvelles puis les plus rares en premier (la révélation, elle, garde la meilleure pour la fin).
+      surTerminee: (cartes) => setRecap(nouvellesDabord(ordreRecapitulatif(cartes))),
       surErreur: setErreur,
       surAvis: setAvis,
       sansAnimation: () => sansAnimationRef.current,
@@ -169,6 +169,7 @@ export function OuvertureBooster({
   const choixPlusieurs = toutOuvrir >= 2 ? [...CHOIX_PLUSIEURS.filter((n) => n < toutOuvrir), toutOuvrir] : [];
 
   const rares = recap?.filter((c) => REVELATION[categorieRevelation(c)].rang >= 2).length ?? 0;
+  const nouvelles = recap?.filter((c) => c.nouvelle).length ?? 0;
 
   return (
     <div
@@ -239,6 +240,14 @@ export function OuvertureBooster({
           <h2>{nomSet}</h2>
           <p>
             {recap.length} cartes · {rares} rare{rares > 1 ? "s" : ""} ou mieux
+            {nouvelles > 0 && (
+              <>
+                {" · "}
+                <strong className="ob-compte-nouvelles">
+                  {nouvelles} nouvelle{nouvelles > 1 ? "s" : ""}
+                </strong>
+              </>
+            )}
           </p>
           <div className="ob-grille">
             {recap.map((carte, i) => {
@@ -264,6 +273,7 @@ export function OuvertureBooster({
                     {carte.foil ? "Foil · " : ""}
                     {info.nom}
                   </em>
+                  {carte.nouvelle && <span className="ob-mini-nouvelle">Nouvelle</span>}
                 </button>
               );
             })}

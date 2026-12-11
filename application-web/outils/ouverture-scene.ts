@@ -773,6 +773,7 @@ export function monterScene(racine: HTMLElement, options: OptionsScene): Scene {
     face.append(img);
     carte.append(dos, face);
     place.append(element("div", "ob-rayons"), element("div", "ob-aura"), carte, element("div", "ob-indication"), element("div", "ob-bandeau-rarete"));
+    if (cs.carte.nouvelle) place.append(element("div", "ob-sceau-nouvelle", "Nouvelle !"));
     return { place, carte };
   }
 
@@ -855,6 +856,7 @@ export function monterScene(racine: HTMLElement, options: OptionsScene): Scene {
       }
     }
     if (info.rang >= 2 || cs.carte.foil) bandeau(place, cs);
+    place.classList.add("ob-revelee");
   }
 
   function bandeau(place: HTMLElement, cs: CarteScene) {
@@ -1081,7 +1083,7 @@ export function monterScene(racine: HTMLElement, options: OptionsScene): Scene {
     }
     await pause(250);
     if (cs.carte.foil) place.classList.add("ob-foil-revele");
-    place.classList.add("ob-lueur");
+    place.classList.add("ob-lueur", "ob-revelee");
     bandeau(place, cs);
     if (cs.theme) {
       confettiCouleurs = THEMES[cs.theme].couleurs;

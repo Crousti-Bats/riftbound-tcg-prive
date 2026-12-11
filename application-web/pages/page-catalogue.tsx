@@ -1,4 +1,5 @@
-/** Catalogue de toutes les cartes : filtres par set, rareté, variante et recherche ; fiche détaillée. */
+/** Catalogue de toutes les cartes : filtres par set, rareté, variante, possession et recherche ; fiche détaillée.
+ *  Chaque carte montre combien j'en ai (badge ×n) ; celles qui me manquent sont ternies. */
 import { ImageCarte } from "../composants/image-carte";
 import { useEffect, useState } from "react";
 import { FicheCarte } from "../composants/fiche-carte";
@@ -7,8 +8,11 @@ import { Pagination } from "../composants/pagination";
 import { appelerApi } from "../outils/appels-api";
 import { type Carte, classeRarete, libelleRarete, type SetInfo } from "../outils/libelles-cartes";
 
+/** Carte du catalogue avec mon nombre d'exemplaires (normaux et foils ensemble). */
+type CarteCatalogue = Carte & { possedees: number };
+
 interface ReponseCartes {
-  cartes: Carte[];
+  cartes: CarteCatalogue[];
   total: number;
   page: number;
   parPage: number;
@@ -21,6 +25,7 @@ export function PageCatalogue() {
   const [variante, setVariante] = useState("");
   const [tri, setTri] = useState("rarete-desc");
   const [typeCarte, setTypeCarte] = useState("");
+  const [possession, setPossession] = useState("");
   const [recherche, setRecherche] = useState("");
   const [rechercheAppliquee, setRechercheAppliquee] = useState("");
   const [page, setPage] = useState(1);
@@ -51,6 +56,7 @@ export function PageCatalogue() {
     if (variante) parametres.set("variante", variante);
     if (tri) parametres.set("tri", tri);
     if (typeCarte) parametres.set("type", typeCarte);
+    if (possession) parametres.set("possession", possession);
     if (rechercheAppliquee) parametres.set("recherche", rechercheAppliquee);
     let actif = true; // une réponse arrivée après un changement de page ou de filtre est ignorée
     appelerApi<ReponseCartes>("GET", `/catalogue/cartes?${parametres.toString()}`).then(
@@ -66,7 +72,7 @@ export function PageCatalogue() {
     return () => {
       actif = false;
     };
-  }, [filtreSet, rarete, variante, tri, typeCarte, rechercheAppliquee, page]);
+  }, [filtreSet, rarete, variante, tri, typeCarte, possession, rechercheAppliquee, page]);
 
   const nbPages = resultat ? Math.max(1, Math.ceil(resultat.total / resultat.parPage)) : 1;
   const changerFiltre = (maj: () => void) => {
@@ -94,7 +100,17 @@ export function PageCatalogue() {
         surVariante={(v) => changerFiltre(() => setVariante(v))}
         tri={tri}
         surTri={(v) => changerFiltre(() => setTri(v))}
-      />
+        actifsEnPlus={possession ? 1 : 0}
+      >
+        <label>
+          Mes cartes
+          <select value={possession} onChange={(e) => changerFiltre(() => setPossession(e.target.value))}>
+            <option value="">Toutes</option>
+            <option value="possedees">Celles que j'ai</option>
+            <option value="manquantes">Celles qui me manquent</option>
+          </select>
+        </label>
+      </FiltresCartes>
 
       {erreur && <p className="message-erreur">{erreur}</p>}
       {!resultat && !erreur && <p className="aide">Chargement du catalogue…</p>}
@@ -111,9 +127,9 @@ export function PageCatalogue() {
         {resultat?.cartes.map((carte) => (
           <button
             key={carte.code}
-            className={`vignette-carte ${classeRarete(carte)}`}
+            className={`vignette-carte ${classeRarete(carte)} ${carte.possedees > 0 ? "" : "non-possedee"}`}
             onClick={() => setSelection(carte)}
-            title={carte.nom}
+            title={carte.possedees > 0 ? carte.nom : `${carte.nom} (pas encore dans ta collection)`}
           >
             <span className="cadre-carte">
               {/* Les Battlefields (paysage) sont tournés d'un quart de tour pour rester alignés, sans déformation. */}
@@ -124,6 +140,11 @@ export function PageCatalogue() {
                 alt={carte.nom}
                 paresseuse
               />
+              {carte.possedees > 0 && (
+                <span className="badge-quantite" aria-label={`${carte.possedees} dans ta collection`}>
+                  ×{carte.possedees}
+                </span>
+              )}
             </span>
             <span className="legende-carte">
               {carte.nom}
