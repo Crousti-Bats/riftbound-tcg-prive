@@ -2,7 +2,7 @@
  * Aperçu du booster choisi, avant de l'ouvrir : deux onglets.
  * - « Les plus rares » : les catégories Rare+ de ce set avec leur chance par booster, et les cartes de chacune ;
  * - « Il te manque » : les cartes de ce booster que je n'ai pas encore, les plus rares d'abord.
- * Les cartes de ma wishlist portent un ♥.
+ * Les cartes de ma wishlist portent un cœur.
  */
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { FicheCarte } from "./fiche-carte";
@@ -11,6 +11,7 @@ import { appelerApi } from "../outils/appels-api";
 import { type CartePossedee, classeRarete } from "../outils/libelles-cartes";
 import { type CategorieRevelation, categorieRevelation, REVELATION } from "../outils/ouverture-revelation";
 import { useWishlist } from "../outils/wishlist";
+import { Icone } from "./icones";
 
 type CategorieRare = "ultime" | "special" | "signee" | "overnumbered" | "alt" | "epic";
 interface Apercu {
@@ -168,8 +169,8 @@ function Vignette({ carte, enWishlist, surClic, legende }: { carte: CartePossede
         <ImageCarte className={carte.orientation === "paysage" ? "image-paysage" : undefined} image={carte.image} largeur={300} alt={carte.nom} paresseuse />
         {total > 0 && <span className="badge-quantite">×{total}</span>}
         {enWishlist && (
-          <span className="badge-wishlist" aria-label="Dans ma wishlist">
-            ♥
+          <span className="badge-wishlist">
+            <Icone nom="coeur" plein titre="Dans ma wishlist" />
           </span>
         )}
       </span>

@@ -5,7 +5,7 @@
 import { type CSSProperties, type FormEvent, type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { ImageCarte } from "../composants/image-carte";
 import { appelerApi } from "../outils/appels-api";
-import { formaterEclats, publierSolde } from "../outils/eclats";
+import { publierSolde } from "../outils/eclats";
 import {
   type ChampionVue,
   type Colonne,
@@ -19,6 +19,7 @@ import {
 } from "../outils/minijeux";
 import { naviguer } from "../outils/navigation";
 import "./mini-jeux.css";
+import { Eclats, Icone as Pictogramme } from "../composants/icones";
 
 /** Icône carrée du champion (Data Dragon de Riot) ; l'initiale si elle ne se charge pas. */
 function Icone({ champion, taille = "normale" }: { champion: ChampionVue; taille?: "normale" | "tableau" | "grande" }) {
@@ -124,7 +125,8 @@ export function PageDevineChampion({ mode }: { mode: Mode }) {
           </a>
           <h1>Devine le champion</h1>
         </div>
-        <span className="mj-pastille">⏳ Prochain champion dans {prochain}</span>
+        <span className="mj-pastille">
+            <Pictogramme nom="horloge" /> Prochain champion dans {prochain}</span>
       </header>
 
       <nav className="mj-onglets" aria-label="Modes de jeu">
@@ -138,7 +140,7 @@ export function PageDevineChampion({ mode }: { mode: Mode }) {
               onClick={() => naviguer(`/minijeux/champion/${m.code}`, { remplacer: true })}
             >
               <span className="mj-onglet-icone" aria-hidden="true">
-                {m.icone}
+                <Pictogramme nom={m.icone} />
               </span>
               <span>{m.libelle}</span>
               {trouve && (
@@ -159,17 +161,17 @@ export function PageDevineChampion({ mode }: { mode: Mode }) {
           {!etat.trouve && (
             <section className="mj-panneau">
               <span className="mj-panneau-titre">
-                {infosMode.icone} {infosMode.libelle}
+                <Pictogramme nom={infosMode.icone} /> {infosMode.libelle}
               </span>
               <p className="mj-panneau-consigne">{infosMode.texte}</p>
               <Indice etat={etat} />
               <div className="mj-pastilles">
                 <span className="mj-pastille">
-                  🎯 {etat.essais.length} essai{etat.essais.length > 1 ? "s" : ""}
+                  <Pictogramme nom="cible" /> {etat.essais.length} essai{etat.essais.length > 1 ? "s" : ""}
                 </span>
-                <span className="mj-pastille mj-pastille-or">💎 +{etat.gainPossible} si tu trouves maintenant</span>
+                <span className="mj-pastille mj-pastille-or">+<Eclats valeur={etat.gainPossible} /> si tu trouves maintenant</span>
                 <span className="mj-pastille">
-                  👥 {etat.trouvesAujourdhui} joueur{etat.trouvesAujourdhui > 1 ? "s ont" : " a"} trouvé
+                  <Pictogramme nom="joueurs" /> {etat.trouvesAujourdhui} joueur{etat.trouvesAujourdhui > 1 ? "s ont" : " a"} trouvé
                 </span>
               </div>
             </section>
@@ -192,16 +194,16 @@ export function PageDevineChampion({ mode }: { mode: Mode }) {
                   {mode === "emoji" && etat.indice && "emojis" in etat.indice && <p className="mj-victoire-emojis">{etat.indice.emojis.join(" ")}</p>}
                   <div className="mj-pastilles">
                     <span className="mj-pastille">
-                      🎯 Trouvé en {etat.essais.length} essai{etat.essais.length > 1 ? "s" : ""}
+                      <Pictogramme nom="cible" /> Trouvé en {etat.essais.length} essai{etat.essais.length > 1 ? "s" : ""}
                     </span>
-                    <span className="mj-pastille mj-pastille-or">+{formaterEclats(etat.gain)}</span>
+                    <span className="mj-pastille mj-pastille-or">+<Eclats valeur={etat.gain} /></span>
                   </div>
                   <p className="aide">Prochain champion dans {prochain}.</p>
                   {autresATrouver.length > 0 && (
                     <div className="barre-actions">
                       {autresATrouver.map((m) => (
                         <button key={m.code} className="secondaire" onClick={() => naviguer(`/minijeux/champion/${m.code}`, { remplacer: true })}>
-                          {m.icone} Mode {m.libelle} →
+                          <Pictogramme nom={m.icone} /> Mode {m.libelle} →
                         </button>
                       ))}
                     </div>
@@ -212,7 +214,7 @@ export function PageDevineChampion({ mode }: { mode: Mode }) {
           ) : (
             <form className="mj-recherche" onSubmit={valider}>
               <div className="mj-champ-recherche">
-                <span aria-hidden="true">🔍</span>
+                <Pictogramme nom="loupe" />
                 <input
                   type="search"
                   value={recherche}

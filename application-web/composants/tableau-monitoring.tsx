@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { appelerApi, ErreurApi } from "../outils/appels-api";
 import { LIBELLES_RARETE, LIBELLES_VARIANTE } from "../outils/libelles-cartes";
 import { formaterDate } from "../outils/navigation";
+import { Icone } from "./icones";
 
 const INTERVALLE_MS = 8_000;
 
@@ -170,7 +171,7 @@ export function TableauMonitoring({ surExpiration }: { surExpiration: () => Prom
       <div className="entete barre-monitoring">
         <p className="aide">
           {pause ? "En pause" : `Actualisation toutes les ${INTERVALLE_MS / 1000} s`} · données d'il y a {duree(ageDonnees)}
-          {ageDonnees > 3 * INTERVALLE_MS && !pause ? " ⚠️" : ""}
+          {ageDonnees > 3 * INTERVALLE_MS && !pause && <Icone nom="alerte" titre="données en retard" />}
         </p>
         <div className="barre-actions">
           <button className="secondaire petit" onClick={() => setPause((p) => !p)}>{pause ? "Reprendre" : "Pause"}</button>
@@ -297,7 +298,7 @@ export function TableauMonitoring({ surExpiration }: { surExpiration: () => Prom
               {activite.tiragesRemarquables.map((t, i) => (
                 <li key={`${t.code}-${t.horodatage}-${i}`}>
                   <strong>{t.nom}</strong>
-                  {t.foil ? " ✨" : ""}
+                  {t.foil && <Icone nom="foil" titre="foil" />}
                   <span className="aide">
                     {" "}
                     · {t.variante && t.variante !== "base" ? LIBELLES_VARIANTE[t.variante] ?? t.variante : t.rarete ? LIBELLES_RARETE[t.rarete] ?? t.rarete : ""} ·{" "}

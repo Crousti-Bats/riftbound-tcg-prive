@@ -4,6 +4,7 @@ import { ImageCarte } from "./image-carte";
 import { useEffect, useState } from "react";
 import { basculerWishlist, useWishlist } from "../outils/wishlist";
 import { type Carte, classeRarete, LIBELLES_RARETE, LIBELLES_VARIANTE } from "../outils/libelles-cartes";
+import { Icone } from "./icones";
 
 interface Props {
   carte: Carte;
@@ -54,8 +55,8 @@ export function FicheCarte({ carte, nomSet, surFermeture, possession, foil, surC
           {(possession || foil) && (
             <p className="aide">
               {possession ? `Tu en possèdes ${possession.quantite} normale(s)` : ""}
-              {possession && possession.quantiteFoil > 0 ? ` et ${possession.quantiteFoil} foil ✨` : ""}
-              {foil ? "Version foil ✨" : ""}
+              {possession && possession.quantiteFoil > 0 ? ` et ${possession.quantiteFoil} foil` : ""}
+              {foil ? "Version foil" : ""}
             </p>
           )}
           <dl>
@@ -108,7 +109,7 @@ export function FicheCarte({ carte, nomSet, surFermeture, possession, foil, surC
               }}
               title={enWishlist ? "Retirer de ma wishlist" : "Ajouter à ma wishlist : elle apparaîtra dans « Qui a ? » au marché"}
             >
-              <span aria-hidden="true">{enWishlist ? "♥" : "♡"}</span> {enWishlist ? "Dans ma wishlist" : "Ajouter à ma wishlist"}
+              <Icone nom="coeur" plein={enWishlist} /> {enWishlist ? "Dans ma wishlist" : "Ajouter à ma wishlist"}
             </button>
             <button onClick={surFermeture}>Fermer</button>
           </div>

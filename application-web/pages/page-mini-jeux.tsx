@@ -5,6 +5,7 @@ import { formaterEclats } from "../outils/eclats";
 import { MODES, type ResumeMiniJeux, splashDecor, useCompteARebours } from "../outils/minijeux";
 import { naviguer } from "../outils/navigation";
 import "./mini-jeux.css";
+import { Eclats, Icone } from "../composants/icones";
 
 const aller = (chemin: string) => (e: MouseEvent) => {
   e.preventDefault();
@@ -32,11 +33,12 @@ export function PageMiniJeux() {
         <div className="mj-hero-contenu">
           <span className="surtitre">Un nouveau défi chaque jour à minuit</span>
           <h1>Mini-jeux</h1>
-          <p>Devine le champion du jour dans 4 modes et entraîne ta mémoire avec tes propres cartes. Chaque victoire rapporte des éclats 💎.</p>
+          <p>Devine le champion du jour dans 4 modes et entraîne ta mémoire avec tes propres cartes. Chaque victoire rapporte des éclats.</p>
           <div className="mj-pastilles">
-            <span className="mj-pastille">🏆 {resume ? `${trouves} / ${MODES.length}` : "…"} trouvés aujourd'hui</span>
-            <span className="mj-pastille mj-pastille-or">💎 +{gagnes} aujourd'hui</span>
-            <span className="mj-pastille">⏳ Prochain champion dans {prochain}</span>
+            <span className="mj-pastille"><Icone nom="trophee" /> {resume ? `${trouves} / ${MODES.length}` : "…"} trouvés aujourd'hui</span>
+            <span className="mj-pastille mj-pastille-or">+<Eclats valeur={gagnes} /> aujourd'hui</span>
+            <span className="mj-pastille">
+            <Icone nom="horloge" /> Prochain champion dans {prochain}</span>
           </div>
         </div>
       </section>
@@ -55,7 +57,7 @@ export function PageMiniJeux() {
               style={{ "--decor": `url(${splashDecor(m.decor)})` } as CSSProperties}
             >
               <span className="mj-tuile-medaillon" aria-hidden="true">
-                {m.icone}
+                <Icone nom={m.icone} />
               </span>
               <strong className="mj-tuile-titre">{m.libelle}</strong>
               <span className="mj-tuile-texte">{m.texte}</span>
@@ -78,12 +80,12 @@ export function PageMiniJeux() {
         <div className="pile-serree">
           <span className="surtitre">À volonté</span>
           <h2>Retrouve les paires de ta collection</h2>
-          <p className="aide">8 paires, un minimum de coups : ★★★ 10 💎 en 12 coups ou moins, ★★ 6 💎 en 16, ★ 3 💎 au-delà.</p>
+          <p className="aide">8 paires, un minimum de coups : ★★★ 10 éclats en 12 coups ou moins, ★★ 6 en 16, ★ 3 au-delà.</p>
           {memory && (
             <div className="mj-jauge" aria-label={`${memory.gainsDuJour} éclats gagnés sur ${memory.plafond} aujourd'hui`}>
               <span className="mj-jauge-remplie" style={{ width: `${Math.min(100, (memory.gainsDuJour / memory.plafond) * 100)}%` }} />
               <span className="mj-jauge-texte">
-                {memory.gainsDuJour} / {formaterEclats(memory.plafond)} aujourd'hui
+                {memory.gainsDuJour} / <Eclats valeur={memory.plafond} /> aujourd'hui
               </span>
             </div>
           )}

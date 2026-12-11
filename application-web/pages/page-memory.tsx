@@ -9,6 +9,7 @@ import { formaterEclats, publierSolde } from "../outils/eclats";
 import type { CarteMemory, CoupMemory } from "../outils/minijeux";
 import { naviguer } from "../outils/navigation";
 import "./mini-jeux.css";
+import { Eclats } from "../composants/icones";
 
 interface CaseVue {
   carte: CarteMemory | null;
@@ -170,11 +171,11 @@ export function PageMemory() {
             <div className="mj-jauge" aria-label={`${partie.gainsDuJour} éclats gagnés sur ${partie.plafond} aujourd'hui`}>
               <span className="mj-jauge-remplie" style={{ width: `${Math.min(100, (partie.gainsDuJour / partie.plafond) * 100)}%` }} />
               <span className="mj-jauge-texte">
-                {partie.gainsDuJour} / {formaterEclats(partie.plafond)}
+                {partie.gainsDuJour} / <Eclats valeur={partie.plafond} />
               </span>
             </div>
           ) : (
-            <strong className="mj-bareme">★★★ 10 💎 · ★★ 6 💎 · ★ 3 💎</strong>
+            <strong className="mj-bareme">★★★ <Eclats valeur={10} /> · ★★ <Eclats valeur={6} /> · ★ <Eclats valeur={3} /></strong>
           )}
         </div>
       </div>

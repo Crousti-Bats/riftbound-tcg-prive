@@ -14,6 +14,7 @@ import { ecrireA } from "../outils/chat";
 import { naviguer } from "../outils/navigation";
 import { avatarDuProfil, LONGUEUR_BIO, type ProfilJoueur, signalerProfilModifie, TAILLE_VITRINE } from "../outils/profils";
 import { ErreurPhoto, preparerPhoto } from "../outils/photo-profil";
+import { Icone } from "../composants/icones";
 
 type CarteVitrine = ProfilJoueur["vitrine"][number];
 type CarteWishlist = ProfilJoueur["wishlist"][number];
@@ -176,16 +177,14 @@ export function PageProfil({ pseudo }: { pseudo: string }) {
 
       <section className="carte">
         <h2>
-          <span className="titre-wishlist" aria-hidden="true">
-            ♥
-          </span>{" "}
+          <Icone nom="coeur" plein className="titre-wishlist" />{" "}
           {profil.estMoi ? "Ma wishlist" : "Wishlist"}
           {profil.wishlist.length > 0 && <span className="aide"> · {profil.wishlist.length}</span>}
         </h2>
         {profil.wishlist.length === 0 ? (
           <p className="aide">
             {profil.estMoi
-              ? "Ta wishlist est vide. Ajoute des cartes avec le bouton ♡ sur leur fiche : elles apparaîtront aussi dans « Qui a ? » au marché."
+              ? "Ta wishlist est vide. Ajoute des cartes avec le bouton « Ajouter à ma wishlist » de leur fiche : elles apparaîtront aussi dans « Qui a ? » au marché."
               : `${profil.pseudo} ne recherche aucune carte pour l'instant.`}
           </p>
         ) : (
@@ -265,7 +264,9 @@ function CadreCarte({ carte, foil }: { carte: Carte; foil: boolean }) {
   return (
     <span className={`cadre-carte ${foil ? "voile-foil" : ""}`}>
       <ImageCarte className={carte.orientation === "paysage" ? "image-paysage" : undefined} image={carte.image} largeur={300} alt={carte.nom} paresseuse />
-      {foil && <span className="badge-foil">✨</span>}
+      {foil && <span className="badge-foil">
+                  <Icone nom="foil" titre="foil" />
+                </span>}
     </span>
   );
 }

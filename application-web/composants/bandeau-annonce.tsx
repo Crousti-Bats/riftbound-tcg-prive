@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { appelerApi } from "../outils/appels-api";
+import { Icone } from "./icones";
 
 interface Annonce {
   id: number;
@@ -60,10 +61,10 @@ export function BandeauAnnonce() {
 
   return (
     <aside className="bandeau-annonce" role="status" aria-label="Annonce">
-      <span className="bandeau-annonce-icone" aria-hidden="true">📣</span>
+      <Icone nom="annonce" className="bandeau-annonce-icone" />
       <p className="bandeau-annonce-texte">{annonce.texte}</p>
       <button className="bandeau-annonce-fermer" onClick={fermer} aria-label="Fermer l'annonce" title="Fermer">
-        ✕
+        <Icone nom="croix" />
       </button>
     </aside>
   );

@@ -72,4 +72,5 @@ export function usePrixBooster(): number | null {
   return useSyncExternalStore(sAbonner, () => prixBooster);
 }
 
-export const formaterEclats = (n: number) => `${n.toLocaleString("fr-FR")} 💎`;
+/** Montant d'éclats en texte (messages, infobulles) ; dans la page, préférer le composant `Eclats`. */
+export const formaterEclats = (n: number) => `${n.toLocaleString("fr-FR")} éclat${n > 1 ? "s" : ""}`;

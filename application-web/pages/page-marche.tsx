@@ -13,6 +13,7 @@ import { type Annonce, type SouhaitMarche, heureMessage, LIBELLES_ANNONCE, lienE
 import { ecrireA, ouvrirChat } from "../outils/chat";
 import { naviguer } from "../outils/navigation";
 import { basculerWishlist } from "../outils/wishlist";
+import { Icone } from "../composants/icones";
 
 export function PageMarche() {
   const [sets, setSets] = useState<SetInfo[]>([]);
@@ -246,7 +247,7 @@ function OngletAnnonces({ surCarte, surEcrire }: { surCarte: (c: Carte, foil: bo
               <div className="annonce-infos">
                 <span className="etiquettes-annonce">
                   <span className="etiquette-annonce etiquette-cherche">{LIBELLES_ANNONCE.cherche.titre}</span>
-                  <span className="etiquette-annonce etiquette-wishlist">♥ Wishlist</span>
+                  <span className="etiquette-annonce etiquette-wishlist"><Icone nom="coeur" plein /> Wishlist</span>
                 </span>
                 <h3>{s.carte.nom}</h3>
                 <p className="aide">

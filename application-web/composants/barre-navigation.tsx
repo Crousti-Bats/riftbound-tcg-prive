@@ -18,7 +18,7 @@ interface Lien {
 
 const trait = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-const ICONES = {
+export const ICONES = {
   accueil: (
     <svg viewBox="0 0 24 24" aria-hidden="true" {...trait}>
       <rect x="6" y="3" width="12" height="18" rx="2" />
