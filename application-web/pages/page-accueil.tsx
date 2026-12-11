@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ICONES } from "../composants/barre-navigation";
 import { CarteInstallation } from "../composants/carte-installation";
 import { CarteNotifications } from "../composants/carte-notifications";
 import { PanneauBoosters } from "../composants/panneau-boosters";
@@ -10,31 +11,31 @@ const RACCOURCIS: Array<{ chemin: string; titre: string; texte: string; icone: R
     chemin: "/collection",
     titre: "Ma collection",
     texte: "Tes cartes, ta progression par set, tes doublons.",
-    icone: <span aria-hidden="true">◆</span>,
+    icone: ICONES.collection,
   },
   {
     chemin: "/echanges",
     titre: "Échanges",
     texte: "Propose et accepte des échanges avec tes amis.",
-    icone: <span aria-hidden="true">⇄</span>,
+    icone: ICONES.echanges,
   },
   {
     chemin: "/marche",
     titre: "Marché",
     texte: "Qui a ? Qui veut ? Annonces et wishlists des joueurs.",
-    icone: <span aria-hidden="true">✉</span>,
+    icone: ICONES.marche,
   },
   {
     chemin: "/minijeux",
     titre: "Mini-jeux",
     texte: "Devine le champion du jour, joue au Memory : gagne des éclats.",
-    icone: <span aria-hidden="true">?</span>,
+    icone: ICONES.minijeux,
   },
   {
     chemin: "/catalogue",
     titre: "Catalogue",
     texte: "Toutes les cartes de Riftbound, set par set.",
-    icone: <span aria-hidden="true">▦</span>,
+    icone: ICONES.catalogue,
   },
 ];
 

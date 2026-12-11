@@ -183,7 +183,7 @@ export function SelecteurCartes({ source, sets, dejaChoisi, surAjout, mode = "ec
                 carte.quantiteFoil > 0 && (
                   <span className="boutons-ajout">
                     <button className="petit secondaire" disabled={resteFoil <= 0} onClick={() => surAjout(carte, true)}>
-                      + Foil ✨ ({resteFoil})
+                      + Foil ({resteFoil})
                     </button>
                   </span>
                 )
@@ -196,7 +196,7 @@ export function SelecteurCartes({ source, sets, dejaChoisi, surAjout, mode = "ec
                   )}
                   {carte.quantiteFoil > 0 && (
                     <button className="petit" disabled={dejaChoisi.has(cleLigne(carte.code, true))} onClick={() => surAjout(carte, true)}>
-                      Exposer en foil ✨
+                      Exposer en foil
                     </button>
                   )}
                 </span>

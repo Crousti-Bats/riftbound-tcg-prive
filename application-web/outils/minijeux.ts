@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 
 /** decor : champion dont le splash art habille la tuile du mode (pure décoration, sans lien avec la réponse du jour). */
 export const MODES = [
-  { code: "classique", libelle: "Classique", icone: "🧩", decor: "Garen", texte: "Chaque essai te dit ce qui est juste : genre, poste, espèce, région, année…" },
-  { code: "emoji", libelle: "Emoji", icone: "😀", decor: "Teemo", texte: "Devine le champion à partir d'emojis : un de plus à chaque erreur." },
-  { code: "capacite", libelle: "Capacité", icone: "📜", decor: "Ryze", texte: "Retrouve le champion à partir du texte de sa Légende Riftbound." },
-  { code: "illustration", libelle: "Illustration", icone: "🖼️", decor: "Lux", texte: "Le splash art officiel du champion, très zoomé, qui se dévoile à chaque erreur." },
+  { code: "classique", libelle: "Classique", icone: "grille", decor: "Garen", texte: "Chaque essai te dit ce qui est juste : genre, poste, espèce, région, année…" },
+  { code: "emoji", libelle: "Emoji", icone: "sourire", decor: "Teemo", texte: "Devine le champion à partir d'emojis : un de plus à chaque erreur." },
+  { code: "capacite", libelle: "Capacité", icone: "parchemin", decor: "Ryze", texte: "Retrouve le champion à partir du texte de sa Légende Riftbound." },
+  { code: "illustration", libelle: "Illustration", icone: "image", decor: "Lux", texte: "Le splash art officiel du champion, très zoomé, qui se dévoile à chaque erreur." },
 ] as const;
 
 /** Splash art officiel (Data Dragon), pour la décoration des pages. */

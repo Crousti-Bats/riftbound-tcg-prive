@@ -7,6 +7,7 @@ import { ImageCarte } from "./image-carte";
 import { appelerApi } from "../outils/appels-api";
 import { CATEGORIES_ECLATS, chargerEclats, type DoublonVue, type EtatEclats, formaterEclats, publierSolde } from "../outils/eclats";
 import { classeRarete, libelleRarete } from "../outils/libelles-cartes";
+import { Eclats, Icone } from "./icones";
 
 /** Ce qui part d'une carte selon le choix « avec ou sans les foils ». */
 function partDe(c: DoublonVue, avecFoils: boolean) {
@@ -84,7 +85,9 @@ export function RecyclageDoublons({ surFermeture, surRecyclage }: { surFermeture
   return (
     <div className="fond-modale" onClick={surFermeture} role="presentation">
       <div className="modale modale-recyclage" role="dialog" aria-modal="true" aria-label="Recycler mes doublons" onClick={(e) => e.stopPropagation()}>
-        <h2>♻ Recycler mes doublons</h2>
+        <h2>
+          <Icone nom="recycler" /> Recycler mes doublons
+        </h2>
         <p className="aide">
           On garde toujours 1 exemplaire de chaque carte. Les normales partent avant
           les foils. Les tokens ne sont jamais recyclés.
@@ -94,7 +97,7 @@ export function RecyclageDoublons({ surFermeture, surRecyclage }: { surFermeture
         {resultat && (
           <p className="message-succes">
             {resultat.exemplaires} carte{resultat.exemplaires > 1 ? "s" : ""} recyclée{resultat.exemplaires > 1 ? "s" : ""} : +
-            {formaterEclats(resultat.gain)}. Tu as maintenant <strong>{formaterEclats(resultat.solde)}</strong>.
+            <Eclats valeur={resultat.gain} />. Tu as maintenant <strong><Eclats valeur={resultat.solde} /></strong>.
           </p>
         )}
         {!resultat && etat && cartes.length === 0 && <p className="aide">Aucun doublon à recycler pour l'instant.</p>}
@@ -110,7 +113,7 @@ export function RecyclageDoublons({ surFermeture, surRecyclage }: { surFermeture
                       checked={!categoriesExclues.has(g.code)}
                       onChange={() => setCategoriesExclues((e) => basculer(e, g.code))}
                     />{" "}
-                    {g.libelle} <small className="aide">×{g.exemplaires} · +{formaterEclats(g.eclats)}</small>
+                    {g.libelle} <small className="aide">×{g.exemplaires} · +<Eclats valeur={g.eclats} /></small>
                   </label>
                   <button type="button" className="lien-seulement" onClick={() => seulement(g.code)}>
                     seulement
@@ -118,7 +121,7 @@ export function RecyclageDoublons({ surFermeture, surRecyclage }: { surFermeture
                 </span>
               ))}
               <label className="bascule">
-                <input type="checkbox" checked={avecFoils} onChange={(e) => setAvecFoils(e.target.checked)} /> Recycler aussi les foils ✨
+                <input type="checkbox" checked={avecFoils} onChange={(e) => setAvecFoils(e.target.checked)} /> Recycler aussi les foils
               </label>
             </fieldset>
 
@@ -140,16 +143,16 @@ export function RecyclageDoublons({ surFermeture, surRecyclage }: { surFermeture
                       <small className="aide">
                         {libelleRarete(c)}
                         {p.normale > 0 ? ` · ×${p.normale}` : ""}
-                        {p.foil > 0 ? ` · ×${p.foil} foil ✨` : ""}
+                        {p.foil > 0 ? ` · ×${p.foil} foil` : ""}
                       </small>
                     </span>
-                    <strong>+{formaterEclats(p.eclats)}</strong>
+                    <strong>+<Eclats valeur={p.eclats} /></strong>
                   </li>
                 );
               })}
             </ul>
             <p>
-              Sélection : <strong>{total.exemplaires}</strong> carte{total.exemplaires > 1 ? "s" : ""} → <strong>+{formaterEclats(total.eclats)}</strong>
+              Sélection : <strong>{total.exemplaires}</strong> carte{total.exemplaires > 1 ? "s" : ""} → <strong>+<Eclats valeur={total.eclats} /></strong>
             </p>
           </>
         )}

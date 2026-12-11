@@ -6,8 +6,9 @@ import { OuvertureBooster } from "./ouverture-booster";
 import { OuvertureMultiple } from "./ouverture-multiple";
 import { appelerApi } from "../outils/appels-api";
 import { type CarteOuverte, formaterDuree } from "../outils/libelles-cartes";
-import { formaterEclats, publierSolde, usePrixBooster, useSoldeEclats } from "../outils/eclats";
+import { publierSolde, usePrixBooster, useSoldeEclats } from "../outils/eclats";
 import { rechargerWishlist, useWishlist } from "../outils/wishlist";
+import { Eclats, Icone } from "./icones";
 
 interface Stock {
   actuel: number;
@@ -198,14 +199,14 @@ export function PanneauBoosters({ pseudo }: { pseudo: string }) {
                   </div>
                   {offerts > 0 && (
                     <p className="stock-offerts">
-                      🎁 + <strong>{offerts}</strong> booster{offerts > 1 ? "s" : ""} offert{offerts > 1 ? "s" : ""}
+                      <Icone nom="cadeau" /> + <strong>{offerts}</strong> booster{offerts > 1 ? "s" : ""} offert{offerts > 1 ? "s" : ""}
                     </p>
                   )}
                   {solde !== null && prixBooster !== null && (
                     <p className="achat-booster">
-                      <span title="Recycle tes doublons dans Ma collection pour gagner des éclats">{formaterEclats(solde)}</span>
+                      <span title="Recycle tes doublons dans Ma collection pour gagner des éclats"><Eclats valeur={solde} /></span>
                       <button className="secondaire" onClick={acheterBooster} disabled={achat || solde < prixBooster}>
-                        Acheter un booster ({formaterEclats(prixBooster)})
+                        Acheter un booster (<Eclats valeur={prixBooster} />)
                       </button>
                     </p>
                   )}
@@ -325,7 +326,7 @@ export function CoeurWishlist({ nombre, grand }: { nombre: number; grand?: boole
   const texte = `${nombre} carte${nombre > 1 ? "s" : ""} de ta wishlist dans ce booster`;
   return (
     <span className={grand ? "coeur-wishlist coeur-wishlist-grand" : "coeur-wishlist"} title={texte} aria-label={texte}>
-      <span aria-hidden="true">♥</span> {nombre}
+      <Icone nom="coeur" plein /> {nombre}
     </span>
   );
 }

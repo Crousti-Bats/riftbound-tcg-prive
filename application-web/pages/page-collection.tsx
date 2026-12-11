@@ -7,8 +7,9 @@ import { RecyclageDoublons } from "../composants/recyclage-doublons";
 import { Pagination } from "../composants/pagination";
 import { appelerApi } from "../outils/appels-api";
 import { type CartePossedee, classeRarete, libelleRarete, type SetInfo } from "../outils/libelles-cartes";
-import { formaterEclats, useSoldeEclats } from "../outils/eclats";
+import { useSoldeEclats } from "../outils/eclats";
 import { naviguer } from "../outils/navigation";
+import { Eclats, Icone } from "../composants/icones";
 
 interface ReponseCollection {
   cartes: CartePossedee[];
@@ -104,10 +105,10 @@ export function PageCollection() {
         <h1>Ma collection</h1>
         <div className="eclats-collection">
           <span className="solde-eclats" title="Éclats : recycle tes doublons, puis achète un booster ou fabrique une carte">
-            {solde === null ? "…" : formaterEclats(solde)}
+            {solde === null ? "…" : <Eclats valeur={solde} />}
           </span>
           <button className="secondaire" onClick={() => setRecyclage(true)}>
-            ♻ Recycler mes doublons
+            <Icone nom="recycler" /> Recycler mes doublons
           </button>
         </div>
       </header>
@@ -204,7 +205,9 @@ export function PageCollection() {
                 paresseuse
               />
               <span className="badge-quantite">×{carte.quantite + carte.quantiteFoil}</span>
-              {carte.quantiteFoil > 0 && <span className="badge-foil">✨</span>}
+              {carte.quantiteFoil > 0 && <span className="badge-foil">
+                  <Icone nom="foil" titre="foil" />
+                </span>}
             </span>
             <span className="legende-carte">
               {carte.nom}

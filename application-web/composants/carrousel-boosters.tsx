@@ -3,6 +3,7 @@
  * (glisser au doigt, flèches ou molette sur PC), on touche celui qu'on veut et il s'ouvre.
  */
 import { useEffect, useRef } from "react";
+import { Icone } from "./icones";
 
 export interface ChoixBooster {
   code: string;
@@ -69,7 +70,7 @@ export function CarrouselBoosters({ boosters, actuel, restants, surChoix, surFer
                 {b.code === actuel && <span className="ob-carrousel-actuel">Actuel</span>}
                 {(b.coeurs ?? 0) > 0 && (
                   <span className="coeur-wishlist coeur-wishlist-grand" title={`${b.coeurs} carte(s) de ta wishlist dans ce booster`}>
-                    <span aria-hidden="true">♥</span> {b.coeurs}
+                    <Icone nom="coeur" plein /> {b.coeurs}
                   </span>
                 )}
               </button>

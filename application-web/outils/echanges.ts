@@ -45,7 +45,7 @@ export const cleLigne = (code: string, foil: boolean) => `${code}|${foil ? 1 : 0
 
 export const LIBELLES_STATUT: Record<StatutEchange, string> = {
   en_attente: "En attente",
-  accepte: "Accepté ✅",
+  accepte: "Accepté",
   refuse: "Refusé",
   annule: "Annulé",
   expire: "Expiré",

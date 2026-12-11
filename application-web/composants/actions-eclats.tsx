@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { appelerApi } from "../outils/appels-api";
 import { formaterEclats, publierSolde } from "../outils/eclats";
 import { rechargerWishlist } from "../outils/wishlist";
+import { Eclats, Icone } from "./icones";
 
 interface InfoCarte {
   solde: number;
@@ -61,7 +62,7 @@ export function ActionsEclats({ code, surChangement }: { code: string; surChange
   return (
     <div className="eclats-fiche">
       <p className="aide">
-        Éclats : <strong>{formaterEclats(solde)}</strong>
+        Éclats : <strong><Eclats valeur={solde} /></strong>
         {possede.normale + possede.foil > 0 &&
           (recyclables > 0
             ? ` · ${recyclables} exemplaire${recyclables > 1 ? "s" : ""} en trop`
@@ -70,12 +71,12 @@ export function ActionsEclats({ code, surChangement }: { code: string; surChange
       <div className="actions-fiche">
         {recyclables > 0 && possede.normale > 0 && (
           <button className="secondaire" disabled={enCours} onClick={() => recycler(false)}>
-            ♻ Recycler 1 normale (+{formaterEclats(valeur.normale)})
+            <Icone nom="recycler" /> Recycler 1 normale (+<Eclats valeur={valeur.normale} />)
           </button>
         )}
         {recyclables > 0 && possede.foil > 0 && (
           <button className="secondaire" disabled={enCours} onClick={() => recycler(true)}>
-            ♻ Recycler 1 foil ✨ (+{formaterEclats(valeur.foil)})
+            <Icone nom="recycler" /> Recycler 1 foil (+<Eclats valeur={valeur.foil} />)
           </button>
         )}
         {coutFabrication !== null && (
@@ -85,7 +86,7 @@ export function ActionsEclats({ code, surChangement }: { code: string; surChange
             onClick={fabriquer}
             title={solde < coutFabrication ? `Il te manque ${formaterEclats(coutFabrication - solde)}` : "Ajoute 1 exemplaire normal à ta collection"}
           >
-            🔨 Fabriquer ({formaterEclats(coutFabrication)})
+            <Icone nom="marteau" /> Fabriquer (<Eclats valeur={coutFabrication} />)
           </button>
         )}
       </div>
